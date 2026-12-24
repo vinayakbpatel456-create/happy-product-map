@@ -24,7 +24,7 @@ while ($listener.IsListening) {
   # local tooling only: the pages in tools/ save voice clips and product pictures here, nothing else can be written
   if ($ctx.Request.HttpMethod -eq 'PUT') {
     $name = [IO.Path]::GetFileName($path)
-    if ($path -match '^(audio/voice/[a-z0-9-]+\.wav|img/products/[a-z0-9-]+\.webp|img/(map\.webp|lands\.png|drv\.webp)|_work/[a-z0-9_-]+\.(wav|webp))$') {
+    if ($path -match '^(audio/voice/([a-z0-9-]+\.wav|mine\.json)|img/products/[a-z0-9-]+\.webp|img/(map\.webp|lands\.png|drv\.webp)|_work/[a-z0-9_-]+\.(wav|webp))$') {
       $dest = Join-Path $root ($path -replace '/', '\')
       $fs = [IO.File]::Create($dest); $ctx.Request.InputStream.CopyTo($fs); $fs.Close()
       $ctx.Response.StatusCode = 201

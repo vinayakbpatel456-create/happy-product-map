@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head>
+<!-- Vinayak records Dr. V's lines here, one at a time. Each kept take is saved as audio/voice/me-<key>.wav and listed in
+     audio/voice/mine.json; the map plays these before any made voice. Needs tools/serve.ps1 (http://localhost:5520/tools/record.html). -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Record your voice · Happy Product Map</title>
+<style>
+:root{--ink:#1f2430;--muted:#5d6473;--paper:#fbf9f4;--accent:#d9562b;--line:rgba(31,36,48,.14)}
+*{box-sizing:border-box}body{margin:0;background:#96b9cd;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}main{max-width:780px;margin:auto;padding:30px 18px 60px}
+h1{font:400 42px/1.05 'Instrument Serif',Georgia,serif;margin:0 0 6px}p{margin:0 0 14px}.box{background:var(--paper);border-radius:18px;padding:24px 28px;margin:16px 0;box-shadow:0 10px 30px rgba(10,25,50,.15)}
+.top{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600;color:var(--muted)}#line{font:400 34px/1.28 'Instrument Serif',Georgia,serif;margin:12px 0 18px;min-height:130px}
+#meter{height:10px;border-radius:9px;background:#e8e2d4;overflow:hidden}#meter i{display:block;height:100%;width:0;background:#2f8f5b;transition:width .08s}#meter.hot i{background:#c62828}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}button{font:600 15px Inter,system-ui,sans-serif;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:11px 20px;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+#rec{background:var(--accent);color:#fff;border:0;padding:13px 26px}#rec.on{background:#c62828}#keep{background:var(--ink);color:#fff}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#msg{font-size:14px;color:var(--muted);margin:14px 0 0;min-height:21px}#msg.bad{color:#b3261e;font-weight:600}#list button{display:flex;width:100%;gap:10px;text-align:left;border:0;border-radius:8px;background:none;font-weight:400;font-size:14px;padding:7px 8px}
+#list button.now{background:#f1ece0}#list b{width:18px;color:#2f8f5b;flex:none}#list h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 8px 4px}audio{display:none}kbd{background:#eee7d8;border-radius:5px;padding:1px 6px;font-size:13px}
+</style></head><body><main>
+<h1>Be the voice of Dr. V</h1>
+<p>Start with the 6 opening lines. Talk like you are telling a friend something cool: smile, take your time, and sit about a hand’s length from the mic in a quiet room.</p>
+<div class="box"><div class="top"><span id="where"></span><span id="prog"></span></div><div id="line"></div><div id="meter"><i></i></div>
+<div class="row"><button id="rec">● Record</button><button id="play" disabled>▶ Listen</button><button id="keep" disabled>Keep and go on</button><button id="skip">Next line</button></div>
+<p id="msg" role="status">Press Record. Your browser will ask to use the microphone: choose Allow.</p></div>
+<p><kbd>Space</kbd> record or stop · <kbd>P</kbd> listen · <kbd>Enter</kbd> keep and go on. You can stop any time; finished lines stay saved on this computer.</p>
+<div class="box" id="list"></div></main><audio id="au"></audio>
+<script>
+const $=(i)=>document.getElementById(i),FIRST=['intro-1','intro-2','find-1','find-2','find-3','find-4'],RATE=24000;
+let rows=[],mine={},at=0,stream=null,mr=null,take=null,busy=false,starting=false,raf=0;
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'';};
+const json=(u)=>fetch(u).then(r=>r.ok?r.json():{}).catch(()=>({}));
+(async()=>{
+  const csv=await(await fetch('../voice-script.csv')).text();mine=await json('../audio/voice/mine.json');
+  rows=[...csv.matchAll(/^"([^"]+)","((?:[^"]|"")*)"\r?$/gm)].map(m=>[m[1],m[2].replace(/""/g,'"')]).filter(r=>r[0]!=='key');
+  const rank=(k)=>FIRST.includes(k)?FIRST.indexOf(k):k.startsWith('land-')?100:200;rows=rows.map((r,i)=>[...r,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[2]-b[2]);
+  at=Math.max(0,rows.findIndex(r=>!mine[r[0]]));show();
+})();
+const group=(k)=>FIRST.includes(k)?'Opening lines':k.startsWith('land-')?'Entering each land':'One line for each product';
+function show(){
+  take=null;const [k,t]=rows[at];$('line').textContent=t;$('where').textContent=group(k);$('prog').textContent=`${rows.filter(r=>mine[r[0]]).length} of ${rows.length} recorded`;
+  $('play').disabled=!mine[k];$('keep').disabled=true;$('rec').textContent=mine[k]?'● Record again':'● Record';
+  let g='';$('list').textContent='';rows.forEach(([key,text],i)=>{if(group(key)!==g){g=group(key);const h=document.createElement('h2');h.textContent=g;$('list').append(h);}const b=document.createElement('button'),c=document.createElement('b'),s=document.createElement('span');c.textContent=mine[key]?'✓':'';s.textContent=text;b.append(c,s);if(i===at)b.className='now';b.onclick=()=>{if(mr||busy)return;at=i;show();scrollTo({top:0,behavior:'smooth'});};$('list').append(b);});
+}
+async function mic(){
+  if(stream&&stream.active)return;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+  const ac=new AudioContext(),an=ac.createAnalyser(),d=new Float32Array(an.fftSize=1024);ac.createMediaStreamSource(stream).connect(an);
+  cancelAnimationFrame(raf);(function loop(){raf=requestAnimationFrame(loop);an.getFloatTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v));$('meter').firstChild.style.width=Math.min(100,p*110)+'%';$('meter').className=p>.97?'hot':'';})();
+}
+async function record(){
+  if(busy||starting)return;if(mr){mr.stop();return;}
+  starting=true;try{await mic();}catch(e){starting=false;say(e.name==='NotAllowedError'?'The microphone is blocked. Click the icon beside the address, allow the microphone, then try again.':'No microphone was found. Plug one in or check Windows sound settings.',true);return;}
+  $('au').pause();const parts=[];mr=new MediaRecorder(stream,{audioBitsPerSecond:192000});starting=false;
+  mr.ondataavailable=e=>parts.push(e.data);
+  mr.onstop=async()=>{const type=mr.mimeType;mr=null;busy=true;$('rec').className='';$('rec').textContent='● Record again';$('skip').disabled=false;try{take=await polish(new Blob(parts,{type}));$('play').disabled=$('keep').disabled=false;say('Listen to it. If you like it, keep it. If not, record again.');play();}catch(e){take=null;$('keep').disabled=true;say(e.message,true);}busy=false;};
+  mr.start();$('rec').className='on';$('rec').textContent='■ Stop';$('play').disabled=$('keep').disabled=$('skip').disabled=true;say('Recording… read the line, then press Stop.');
+}
+// clean the take: cut low rumble, even out loud and quiet words, trim silence, and bring every line to the same loudness
+async function polish(blob){
+  const raw=await new OfflineAudioContext(1,1,RATE).decodeAudioData(await blob.arrayBuffer()).catch(()=>{throw new Error('No sound came through. Check that the right microphone is on, then record again.');}),oc=new OfflineAudioContext(1,Math.ceil(raw.duration*RATE),RATE);
+  const s=oc.createBufferSource(),hp=oc.createBiquadFilter(),c=oc.createDynamicsCompressor();s.buffer=raw;hp.type='highpass';hp.frequency.value=80;c.threshold.value=-24;c.ratio.value=2.5;c.attack.value=.005;c.release.value=.15;
+  s.connect(hp).connect(c).connect(oc.destination);s.start();const x=(await oc.startRendering()).getChannelData(0),W=480,e=[];
+  for(let i=0;i+W<=x.length;i+=W){let q=0;for(let j=0;j<W;j++)q+=x[i+j]**2;e.push(Math.sqrt(q/W));}
+  const top=[...e].sort((a,b)=>b-a)[Math.floor(e.length*.05)]||0;if(top<.004)throw new Error('I could not hear you. Move closer to the mic and check that the green bar moves.');
+  const th=top*.07;let a=e.findIndex(v=>v>th),b=e.length-1;while(b>a&&e[b]<=th)b--;const from=Math.max(0,a*W-RATE*.12|0),to=Math.min(x.length,(b+1)*W+RATE*.3|0),y=x.slice(from,to);
+  if(y.length<RATE*.5)throw new Error('That was very short. Press Record, read the whole line, then press Stop.');
+  const loud=e.filter(v=>v>th),rms=Math.sqrt(loud.reduce((p,v)=>p+v*v,0)/loud.length),g=.11/rms,F=RATE*.02;
+  for(let i=0;i<y.length;i++){const v=y[i]*g,m=Math.abs(v),l=m<.7?m:.7+.27*Math.tanh((m-.7)/.27);y[i]=Math.sign(v)*l*Math.min(1,i/F,(y.length-1-i)/F);}
+  const buf=new ArrayBuffer(44+y.length*2),v=new DataView(buf),str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  str(0,'RIFF');v.setUint32(4,36+y.length*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,RATE,true);v.setUint32(28,RATE*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,y.length*2,true);
+  for(let i=0;i<y.length;i++)v.setInt16(44+i*2,y[i]*32767,true);return new Blob([buf],{type:'audio/wav'});
+}
+let url='';function play(){if(mr)return;const k=rows[at][0];URL.revokeObjectURL(url);$('au').src=take?(url=URL.createObjectURL(take)):mine[k]?`../audio/voice/${mine[k]}?${Date.now()}`:'';$('au').play().catch(()=>{});}
+async function keep(){
+  if(!take||busy)return;busy=true;$('keep').disabled=true;const k=rows[at][0],f=`me-${k}.wav`,put=async(u,body)=>{const r=await fetch(u,{method:'PUT',body});if(!r.ok)throw 0;};
+  try{await put(`../audio/voice/${f}`,take);const next={...await json('../audio/voice/mine.json'),[k]:f};await put('../audio/voice/mine.json',JSON.stringify(next,null,1));mine=next;}
+  catch(e){busy=false;$('keep').disabled=false;say('It was not saved. Double-click “Open Happy Map” in the project folder, then press Keep again. Do not close this page.',true);return;}
+  busy=false;$('au').pause();const six=k===FIRST[5]&&FIRST.every(q=>mine[q]);if(at<rows.length-1)at++;show();say(six?'The opening is done. Open the map and hear yourself, or carry on.':'Saved. Here is the next line.');
+}
+$('rec').onclick=record;$('play').onclick=play;$('keep').onclick=keep;$('skip').onclick=()=>{if(mr||busy)return;at=(at+1)%rows.length;show();say('');};
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||!rows.length)return;if(e.code==='Space'){e.preventDefault();record();}else if(e.key==='Enter'&&take){e.preventDefault();keep();}else if(e.key.toLowerCase()==='p'&&!$('play').disabled)play();});
+addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault();});addEventListener('beforeunload',e=>{if(take||mr)e.preventDefault();});
+</script></body></html>

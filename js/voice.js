@@ -11,7 +11,9 @@
   const synth = window.speechSynthesis;
   let voice = null, enabled = localStorage.getItem('hpm.voice') !== 'off', clips = {}, audio = null, watch = null, token = 0, busy = false;
 
-  fetch('audio/voice/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m) => { clips = m || {}; }).catch(() => {});
+  // mine.json lists the lines Vinayak recorded himself (tools/record.html): his real voice always comes first
+  const list = (f) => fetch('audio/voice/' + f, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  Promise.all([list('manifest.json'), list('mine.json')]).then(([made, mine]) => { clips = { ...made, ...mine }; });
 
   function pick() {
     const vs = synth ? synth.getVoices().filter((v) => /^en/i.test(v.lang)) : [];
