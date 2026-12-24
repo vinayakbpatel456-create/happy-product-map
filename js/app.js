@@ -1,5 +1,5 @@
 // The Happy Product Map: everyday products and why each one won, walked by Dr. V, the product doctor.
-// Draws the map picture, builds bridges between the lands, places the products, and runs the walking,
+// Draws the map picture, places the products, and runs the walking,
 // field notes, journal, chart and story.
 (function () {
   const { regions, products, winTypes } = window.HPM;
@@ -49,105 +49,13 @@
     return v === 0 ? -1 : v === 255 ? -2 : v - 1;
   };
 
-  // ---------- bridges: the only way across the rivers between chapters ----------
-  const bridges = [];
-  const onBridge = (x, y) => bridges.some((b) => {
-    const dx = x - b.ax, dy = y - b.ay, t = dx * b.ux + dy * b.uy, p = Math.abs(dx * b.uy - dy * b.ux);
-    return t >= -2 && t <= b.len + 2 && p <= 9;
-  });
-  const walkable = (x, y) => regionAtPx(x, y) >= 0 || onBridge(x, y);
+  // Dr. V walks anywhere on the island and wades straight through the rivers; only the open sea stops him
+  const walkable = (x, y) => regionAtPx(x, y) !== -1;
 
   const G = 8, gw = Math.ceil(W / G), gh = Math.ceil(H / G);
   let gwalk = new Uint8Array(gw * gh);
-  const cellRegion = (gx, gy) => regionAtPx(gx * G + G / 2, gy * G + G / 2);
 
-  function buildBridges() {
-    const bnd = regions.map(() => []);
-    for (let gy = 2; gy < gh - 2; gy++) for (let gx = 2; gx < gw - 2; gx++) {
-      const r = cellRegion(gx, gy); if (r < 0) continue;
-      if ([[2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => cellRegion(gx + a, gy + b) === -2)) bnd[r].push([gx * G + G / 2, gy * G + G / 2]);
-    }
-    const crossOk = (a, b, i, j) => {   // a bridge may only cross a channel, never the open sea or a third land
-      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);
-      for (let s = 1; s < n; s++) { const r = regionAtPx(a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n); if (r === -1 || (r >= 0 && r !== i && r !== j)) return false; }
-      return true;
-    };
-    const rebuild = () => { for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) gwalk[gy * gw + gx] = walkable(gx * G + G / 2, gy * G + G / 2) ? 1 : 0; };
-    const floodFrom = (x, y) => {   // which cells can be walked to from (x, y), and how many of each land
-      const seen = new Uint8Array(gw * gh), per = regions.map(() => 0), s = nearestCell(x, y);
-      if (s < 0) return { seen, per };
-      const q = [s]; seen[s] = 1;
-      while (q.length) {
-        const c = q.pop(), cx = c % gw, cy = (c / gw) | 0, r = cellRegion(cx, cy); if (r >= 0) per[r]++;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
-          const n = ny * gw + nx; if (!seen[n] && gwalk[n] && edgeOk(cx, cy, nx, ny)) { seen[n] = 1; q.push(n); }
-        }
-      }
-      return { seen, per };
-    };
-    const cellOf = (p) => Math.min(gh - 1, (p[1] / G) | 0) * gw + Math.min(gw - 1, (p[0] / G) | 0);
-    rebuild();
-    let home = regions[0]._c;
-    { const r0 = cands[0].filter((q) => regionAtPx(q[0], q[1]) === 0); if (r0.length) home = r0.reduce((b, q) => (Math.hypot(q[0] - home[0], q[1] - home[1]) < Math.hypot(b[0] - home[0], b[1] - home[1]) ? q : b)); }
-    let fl = floodFrom(home[0], home[1]);
-    for (let i = 0; i < regions.length - 1; i++) {
-      const j = i + 1, ci = regions[i]._c, cj = regions[j]._c, mid = [(ci[0] + cj[0]) / 2, (ci[1] + cj[1]) / 2];
-      const A = bnd[i].filter((_, k) => k % 2 === 0 && fl.seen[cellOf(_)]), B = bnd[j].filter((_, k) => k % 2 === 0);
-      const opts = [];
-      for (const a of A) for (const b of B) {
-        const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d > 150) continue;
-        opts.push([d + 0.35 * Math.hypot((a[0] + b[0]) / 2 - mid[0], (a[1] + b[1]) / 2 - mid[1]), a, b]);
-      }
-      opts.sort((p, q) => p[0] - q[0]);
-      let done = false, tries = 0;
-      const need = Math.max(200, 0.5 * (cands[j].length / 4));   // the bridge must open up the main body of the next land, not a stray islet
-      for (const [, a, b] of opts) {
-        if (tries > 60) break;
-        if (!crossOk(a, b, i, j)) continue;
-        tries++;
-        const len0 = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len0, uy = (b[1] - a[1]) / len0, ext = 20;
-        const br = { ax: a[0] - ux * ext, ay: a[1] - uy * ext, ux, uy, len: len0 + ext * 2, from: i, to: j, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 };
-        bridges.push(br); rebuild();
-        const f2 = floodFrom(home[0], home[1]);
-        if (f2.per[j] >= need) { fl = f2; done = true; break; }
-        bridges.pop();
-      }
-      if (!done) { rebuild(); console.warn('no bridge into the main land of', regions[j].id); }
-    }
-    // more crossings: a bridge between every pair of neighbouring lands, and a second one where a shared border is long,
-    // so there is always a bridge close by, whichever way you walk
-    for (let i = 0; i < regions.length; i++) for (let j = i + 1; j < regions.length; j++) {
-      const A = bnd[i].filter((_, k) => k % 2 === 0), B = bnd[j].filter((_, k) => k % 2 === 0), opts = [];
-      for (const a of A) for (const b of B) { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d <= 120) opts.push([d, a, b]); }
-      opts.sort((p, q) => p[0] - q[0]);
-      let have = bridges.filter((b) => (b.from === i && b.to === j) || (b.from === j && b.to === i)).length;
-      for (const [, a, b] of opts) {
-        if (have >= 2) break;
-        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-        if (bridges.some((o) => Math.hypot(o.mx - mx, o.my - my) < ((o.from === i && o.to === j) || (o.from === j && o.to === i) ? 300 : 130))) continue;   // spread out, but never two on top of each other
-        if (!crossOk(a, b, i, j)) continue;
-        const len0 = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len0, uy = (b[1] - a[1]) / len0, ext = 20;
-        bridges.push({ ax: a[0] - ux * ext, ay: a[1] - uy * ext, ux, uy, len: len0 + ext * 2, from: i, to: j, mx, my });
-        have++;
-      }
-    }
-    rebuild();
-  }
-  function drawBridges() {
-    for (const b of bridges) {
-      ctx.save(); ctx.translate(b.ax, b.ay); ctx.rotate(Math.atan2(b.uy, b.ux));
-      ctx.fillStyle = 'rgba(15,30,50,.28)'; ctx.fillRect(3, -10, b.len, 26);
-      ctx.fillStyle = '#b07c48'; ctx.fillRect(0, -13, b.len, 26);
-      ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 1.2;
-      for (let t = 4; t < b.len; t += 6) { ctx.beginPath(); ctx.moveTo(t, -13); ctx.lineTo(t, 13); ctx.stroke(); }
-      ctx.strokeStyle = '#3b2a1c'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(0, -13.5); ctx.lineTo(b.len, -13.5); ctx.moveTo(0, 13.5); ctx.lineTo(b.len, 13.5); ctx.stroke();
-      ctx.fillStyle = '#3b2a1c';
-      for (const t of [0, b.len / 2, b.len]) { ctx.fillRect(t - 2.5, -17, 5, 6); ctx.fillRect(t - 2.5, 11, 5, 6); }
-      ctx.restore();
-    }
-  }
+  function readGround() { for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) gwalk[gy * gw + gx] = walkable(gx * G + G / 2, gy * G + G / 2) ? 1 : 0; }
 
   // ---------- paths: breadth-first search on an 8 px grid, then straightened ----------
   function edgeOk(cx, cy, nx, ny) {   // a step between two grid cells must stay on land the whole way, not clip the tip of a river
@@ -226,7 +134,7 @@
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
     const depth = (x, y, ri) => { let d = 0; for (let r = 16; r <= 240; r += 16) { if (!DIRS.every(([dx, dy]) => regionAtPx(x + dx * r, y + dy * r) === ri)) break; d = r; } return d; };
     let spots = cands.map((list, ri) => list.map((q) => [q[0], q[1], depth(q[0], q[1], ri)]).filter((q) => q[2] >= 16));
-    // Dr. V starts in the middle of the first land, with open ground around him for his first discoveries
+    // Dr. V starts in the middle of the first land
     const mid = regions[0]._c, roomy = spots[0].filter((q) => q[2] >= 96), goal = [mid[0] - 40, mid[1] + 60];
     if (roomy.length) start = roomy.reduce((b, q) => (Math.hypot(q[0] - goal[0], q[1] - goal[1]) < Math.hypot(b[0] - goal[0], b[1] - goal[1]) ? q : b)).slice(0, 2);
     flood(start[0], start[1]);
@@ -243,26 +151,23 @@
       const hw = Math.max(...lines.map((l) => l.length)) * font * 0.41, hh = font * (lines.length * 0.6 + 0.8);
       boxes[ri].push([L[0] - hw, L[1] - hh, L[0] + hw, L[1] + hh]);
     });
-    for (const b of bridges) for (const ri of [b.from, b.to]) boxes[ri].push([Math.min(b.ax, b.ax + b.ux * b.len), Math.min(b.ay, b.ay + b.uy * b.len), Math.max(b.ax, b.ax + b.ux * b.len), Math.max(b.ay, b.ay + b.uy * b.len)]);
     boxes[0].push([start[0] - pinH * 0.45, start[1] - DOC - 60, start[0] + pinH * 0.45, start[1]]);
 
-    // Products share the whole land evenly: each one looks for the spot furthest from its neighbours, the label, the bridges
-    // and the shore, and they keep trading places until nothing improves. The first discoveries stand in a ring around the start.
-    const FIRST = window.HPM.first;
+    // Products share the whole land evenly: each one looks for the spot furthest from its neighbours, the label
+    // and the shore, and they keep trading places until nothing improves.
     const boxGap = (q, b) => { const l = q[0] - pinH * 0.45, r = q[0] + pinH * 0.45, t = q[1] - pinH, m = q[1] + 34; return Math.max(b[0] - r, l - b[2], b[1] - m, t - b[3]); };
     regions.forEach((reg, ri) => {
       const list = (spots[ri].length ? spots[ri] : cands[ri].map((q) => [q[0], q[1], 0])).map((q) => {
         const shore = Math.min(q[2], ...[[-0.4, -0.5], [0.4, -0.5], [0, -1]].map(([dx, dy]) => (regionAtPx(q[0] + dx * pinH, q[1] + dy * pinH) === ri ? 240 : 42)));   // the whole picture stays on its own land
         return { x: q[0], y: q[1], own: Math.min(shore * 2.2 + pinH * 0.35, ...boxes[ri].map((b) => boxGap(q, b) * 1.6 + pinH * 0.95)) };
       });
-      const here = products.filter((p) => p.region === reg.id).sort((a, b) => (FIRST.indexOf(b.id) >= 0) - (FIRST.indexOf(a.id) >= 0)), at = [];
+      const here = products.filter((p) => p.region === reg.id), at = [];
       const best = (k) => {
-        const near = FIRST.includes(here[k].id); let top = null, ts = -1e9;
+        let top = null, ts = -1e9;
         for (const q of list) {
           let nd = pinH * 4;
           for (let j = 0; j < at.length; j++) if (j !== k && at[j]) nd = Math.min(nd, Math.hypot(at[j].x - q.x, (at[j].y - q.y) * 0.95));
           let s = Math.min(q.own, nd) + 0.35 * nd;
-          if (near) s = Math.min(nd, pinH * 1.35) + 0.2 * q.own - 0.8 * Math.abs(Math.hypot(q.x - start[0], (q.y - start[1]) * 1.1) - 165) - 2 * Math.max(0, pinH * 0.95 - q.own);   // never on the land name, the shore or Dr. V
           if (s > ts) { ts = s; top = q; }
         }
         return top;
@@ -370,8 +275,8 @@
   d3.select(vp).call(zoom).on('dblclick.zoom', null).call(zoom.transform, overview());
   addEventListener('resize', () => { measure(); lastK = 0; apply(cur); });
   const zt = (ms = 450) => d3.select(vp).transition().duration(ms);
-  $('zin').onclick = () => zt().call(zoom.scaleBy, 1.6);
-  $('zout').onclick = () => zt().call(zoom.scaleBy, 1 / 1.6);
+  $('zin').onclick = () => tour ? (tour.k *= 1.4) : zt().call(zoom.scaleBy, 1.6);
+  $('zout').onclick = () => tour ? (tour.k /= 1.4) : zt().call(zoom.scaleBy, 1 / 1.6);
   if ($('zreset')) $('zreset').onclick = () => { follow = false; zt(700).call(zoom.transform, overview()); };
 
   // ---------- Dr. V: 13 rendered frames (standing, then 12 steps of a walk), so his legs and arms really swing ----------
@@ -392,12 +297,12 @@
   const target = $('target');
 
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeCard(); closeJournal(); return; }
+    if (e.key === 'Escape') { if (tour) { endTour(); return; } closeCard(); closeJournal(); return; }
     if (!playing || $('story').classList.contains('show')) return;
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(k)) {
       keys.add(k); if (k.startsWith('arrow')) e.preventDefault();
-      if (k !== 'shift' && !e.repeat) { V.path = null; V.pin = null; V.assist = false; target.style.display = 'none'; }   // a held key repeats: that must not cancel a bridge crossing
+      if (k !== 'shift' && !e.repeat) { V.path = null; V.pin = null; target.style.display = 'none'; }
       follow = true;
     }
   });
@@ -415,33 +320,17 @@
   vp.addEventListener('click', (e) => {
     if (!playing || $('story').classList.contains('show')) return;
     const [x, y] = cur.invert([e.clientX, e.clientY]);
-    if (regionAtPx(x, y) === -1 && !onBridge(x, y)) { toast('Dr. V can’t swim! Pick a spot on land.'); return; }
+    if (regionAtPx(x, y) === -1) { toast('The open sea is too deep. Pick a spot on the island.'); return; }
     walkTo(x, y, null);
   });
+  // a spot next to a product, not on top of it
+  const beside = (pin) => [pin.x + ([-74, 74, -44, 44, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0), pin.y + 4];
   function goTo(pin) {
     if (!playing) return;
+    if (tour) endTour();   // clicking a product leaves the story and opens that product
     follow = true;
     if (Math.hypot(pin.x - V.x, pin.y - V.y) < 50) { visit(pin); openCard(pin); return; }
-    const side = [-74, 74, -44, 44, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0;   // stand beside it, not on top of it
-    walkTo(pin.x + side, pin.y + 4, pin);
-  }
-
-  // arrow keys into a river: find the nearest bridge in that direction and walk Dr. V across it
-  function bridgeAssist(ux, uy) {
-    let best = null, bd = 1e9;
-    for (const b of bridges) {
-      const e0 = [b.ax, b.ay], e1 = [b.ax + b.ux * b.len, b.ay + b.uy * b.len];
-      for (const [near, far, sx, sy] of [[e0, e1, b.ux, b.uy], [e1, e0, -b.ux, -b.uy]]) {
-        const d = Math.hypot(near[0] - V.x, near[1] - V.y);
-        if (d > 220 || sx * ux + sy * uy < 0.2) continue;
-        if (d < bd) { bd = d; best = [far[0] + sx * 26, far[1] + sy * 26]; }
-      }
-    }
-    if (!best) return false;
-    const p = findPath(V.x, V.y, best[0], best[1]);
-    if (!p) return false;
-    V.path = p; V.pin = null; V.assist = true; V.re = 0;
-    return true;
+    walkTo(...beside(pin), pin);
   }
 
   const WALK = 190, RUN = 380;
@@ -455,13 +344,12 @@
     if (keys.has('arrowright') || keys.has('d')) dx += 1;
     if (keys.has('arrowup') || keys.has('w')) dy -= 1;
     if (keys.has('arrowdown') || keys.has('s')) dy += 1;
-    if (V.assist && V.path) { dx = 0; dy = 0; }                  // crossing a bridge for you: the keys wait until he is over
     if (!dx && !dy && V.path) {
       const [px, py] = V.path[0], d = Math.hypot(px - V.x, py - V.y);
       if (d < 3) { V.path.shift(); if (!V.path.length) arrive(); }
       else { dx = (px - V.x) / d; dy = (py - V.y) / d; }
     }
-    const want = dx || dy ? (keys.has('shift') ? RUN : WALK) : 0;
+    const want = dx || dy ? (keys.has('shift') ? RUN : tour ? 260 : WALK) : 0;
     V.speed += (want - V.speed) * Math.min(1, dt * 9);            // ease in and out instead of snapping
     if (V.speed < 4 && !want) V.speed = 0;
     let moved = 0;
@@ -469,7 +357,7 @@
       const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       let left = V.speed * dt;
       if (V.path) { const [px, py] = V.path[0]; left = Math.min(left, Math.hypot(px - V.x, py - V.y)); }
-      while (left > 0) {                                           // small sub-steps, so he never hops a river
+      while (left > 0) {                                           // small sub-steps, so he never slips into the sea
         const st = Math.min(3, left); left -= st;
         const nx = V.x + ux * st, ny = V.y + uy * st;
         if (walkable(nx, ny)) { V.x = nx; V.y = ny; moved += st; }
@@ -478,7 +366,6 @@
         else {                                                     // blocked: find a fresh route once, then give up
           if (V.path && !V.re) { V.re = 1; const end = V.path[V.path.length - 1], p = findPath(V.x, V.y, end[0], end[1]); if (p) { V.path = p; break; } }
           if (V.path) arrive();
-          else if (bridgeAssist(ux, uy)) break;                      // walked into a river with the keys: head for the nearest bridge that way
           break;
         }
       }
@@ -495,18 +382,18 @@
       for (const pin of pins) { const d = Math.hypot(pin.x - V.x, pin.y - V.y); if (d < nd) { nd = d; near = pin; } }
       if (near !== V.near) { if (V.near) V.near.el.classList.remove("near"); if (near) near.el.classList.add("near"); V.near = near; }
       const r = regionAtPx(V.x, V.y);
-      if (r >= 0 && r !== V.region) { V.region = r; chapterBanner(r); }
+      if (r >= 0 && r !== V.region) { V.region = r; if (!tour) chapterBanner(r); }
       if (ms - nearT > 250) { nearT = ms; updateChart(); }
     } else if (V.frame !== -1) { V.frame = -1; V.phase = 0; drawDrV(V.cv.getContext('2d'), null); }
-    if (follow && (moved > 0 || V.path)) {
-      const wantT = onScreenAt(V.x, V.y - 30, cur.k);
-      const nx = cur.x + (wantT.x - cur.x) * 0.1, ny = cur.y + (wantT.y - cur.y) * 0.1;
-      d3.select(vp).call(zoom.transform, d3.zoomIdentity.translate(nx, ny).scale(cur.k));
+    if (follow && (moved > 0 || V.path || tour)) {
+      const k = tour ? cur.k + (tour.k - cur.k) * 0.06 : cur.k, wantT = onScreenAt(V.x, V.y - 30, tour ? tour.k : cur.k);
+      const e = tour ? 0.06 : 0.1, nx = cur.x + (wantT.x - cur.x) * e, ny = cur.y + (wantT.y - cur.y) * e;
+      d3.select(vp).call(zoom.transform, d3.zoomIdentity.translate(nx, ny).scale(k));
     }
   }
   function arrive() {
     const pin = V.pin;
-    V.path = null; V.pin = null; V.assist = false; target.style.display = 'none';
+    V.path = null; V.pin = null; target.style.display = 'none';
     if (pin) { visit(pin); openCard(pin); }
   }
 
@@ -518,7 +405,7 @@
     el.classList.add('seen');
     toast(`Field notes added: ${esc(p.name)} · ${found.size}/${products.length} visited`);
     updateCount(); updateChart();
-    if (found.size === products.length) setTimeout(() => story(['That’s every land on the map, from the bathroom shelf to the open road. The products that last solve a real need, earn trust, and give people a story to pass on.'], null, 'End of the journey'), 900);
+    if (found.size === products.length) setTimeout(() => story(['That’s every land on the map, from the bathroom shelf to the open road. The products that last solve a real need, earn trust, and give people a story to pass on.'], null, 'Every product visited'), 900);
   }
   function updateCount() { $('count').textContent = found.size; $('total').textContent = products.length; if ($('journal').classList.contains('open')) renderJournal(); }
   let toastT;
@@ -531,7 +418,6 @@
     b.querySelector('.nm').textContent = reg.name;
     b.querySelector('.intro').textContent = reg.intro;
     b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 7000);
-    if (window.HPM_VOICE && !storyEl.classList.contains('show')) window.HPM_VOICE.say(reg.thought || '', null, `land-${reg.id}`);   // his own point of view as he enters a land
   }
 
   // ---------- the chart on the water: need or want, every day or now and then ----------
@@ -574,18 +460,51 @@
   // ---------- story bubbles ----------
   const storyEl = $('story');
   { const av = document.createElement('canvas'); av.id = 'avc'; av.width = SW_; av.height = SH_; drawDrV(av.getContext('2d'), null); storyEl.querySelector('.av').appendChild(av); }
-  function story(lines, done, who, speakN = lines.length, key = "intro", first = 1, go = "Let’s go") {   // only the first speakN lines are read aloud: his story, not the instructions
-    let i = 0;
-    storyEl.querySelector('.who').textContent = who || 'Dr. V';
-    const show = () => { storyEl.querySelector('.say').textContent = lines[i]; storyEl.querySelector('.next').textContent = i < lines.length - 1 ? 'Next' : go; if (window.HPM_VOICE) { if (i < speakN) window.HPM_VOICE.say(lines[i], null, `${key}-${i + first}`); else window.HPM_VOICE.stop(); } };
-    const end = () => { storyEl.classList.remove('show'); window.HPM_VOICE && window.HPM_VOICE.stop(); done && done(); };
-    storyEl.querySelector('.next').onclick = () => (++i < lines.length ? show() : end());
-    storyEl.querySelector('.skip').onclick = end;
-    storyEl.querySelector('.skip').style.display = lines.length > 1 ? '' : 'none';
-    storyEl.classList.add('show'); show();   // open the box first, so the caption knows the words are already on screen
-    if (V.el.style.opacity === '1') zt(600).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));
-    storyEl.querySelector('.next').focus();
+  function story(lines, done, who) {   // a silent note from Dr. V, to read
+    storyEl.querySelector('.who').textContent = who || 'Dr. V'; storyEl.querySelector('.say').textContent = lines.join(' ');
+    const n = storyEl.querySelector('.next'); n.textContent = 'Close'; n.onclick = () => { storyEl.classList.remove('show'); done && done(); };
+    storyEl.querySelector('.skip').style.display = 'none'; storyEl.classList.add('show');
   }
+
+  // ---------- Dr. V's journey: the one narrated story. He walks from stop to stop and moves on by himself; it can be left at any time ----------
+  const JOURNEY = window.HPM.journey;
+  let tour = null, tourT = 0;
+  function startTour() {
+    closeCard(); closeJournal(); $('banner').classList.remove('show'); $('toast').classList.remove('show');
+    clearTimeout(tourT); keys.clear(); V.path = null; V.pin = null; target.style.display = 'none';
+    V.x = start[0]; V.y = start[1]; moveEl();
+    tour = { i: -1, k: fit * (small() ? 3 : 1.9) };   // k: how close the camera comes while he tells his story
+    playing = true; follow = true; document.body.classList.add('touring'); showStoryBtn();
+    storyEl.querySelector('.skip').style.display = ''; storyEl.querySelector('.skip').textContent = 'Skip the story'; storyEl.querySelector('.skip').onclick = () => endTour();
+    storyEl.querySelector('.next').onclick = nextStop; storyEl.classList.add('show');
+    nextStop();
+  }
+  function nextStop() {
+    clearTimeout(tourT);
+    if (++tour.i >= JOURNEY.length) { endTour(true); return; }
+    const me = tour, i = tour.i, { at, say } = JOURNEY[i], pin = at && pins.find((q) => q.p.id === at), voice = window.HPM_VOICE, t0 = performance.now();
+    storyEl.querySelector('.who').textContent = `Dr. V’s journey · ${pin ? regions[pin.ri].name : i < 2 ? 'The beginning' : 'The end'}`;
+    storyEl.querySelector('.say').textContent = say; storyEl.querySelector('.next').textContent = i === JOURNEY.length - 1 ? 'Explore the island' : 'Next';
+    if (pin) { follow = true; walkTo(...beside(pin), null); }
+    let spoken = false; const read = voice && voice.on ? 0 : 1500 + say.split(' ').length * 330;   // without the voice, leave time to read
+    if (voice && voice.on) voice.say(say, () => { spoken = true; }, `story-${i + 1}`); else spoken = true;
+    const wait = () => {   // move on once he has finished talking and has arrived
+      if (tour !== me || me.i !== i) return;
+      if (spoken && !V.path && performance.now() - t0 > read) { tourT = setTimeout(() => tour === me && me.i === i && nextStop(), 900); return; }
+      tourT = setTimeout(wait, 200);
+    };
+    wait();
+  }
+  function endTour(finished) {
+    if (!tour) return;
+    tour = null; clearTimeout(tourT); storyEl.classList.remove('show'); document.body.classList.remove('touring'); showStoryBtn();
+    window.HPM_VOICE && window.HPM_VOICE.stop();
+    localStorage.setItem('hpm.intro', '1'); V.region = regionAtPx(V.x, V.y); V.path = null; target.style.display = 'none';
+    if (!small()) zt(1200).call(zoom.transform, overview());
+    toast(finished ? 'The island is yours now. Click any product to read its story.' : 'Click any product to read its story, or walk anywhere.');
+  }
+  const showStoryBtn = () => { $('storyBtn').innerHTML = tour ? 'Skip the story' : '▶ Dr. V’s story'; };
+  $('storyBtn').onclick = () => (tour ? endTour() : startTour());
 
   // ---------- card ----------
   // one need, two answers: both products side by side, the one on this card marked
@@ -617,7 +536,6 @@
       ${p.verified ? '' : '<p class="check">Field notes are first-pass figures, still being checked against the sources.</p>'}`;
     card.querySelector('.x').onclick = closeCard;
     card.classList.add('open'); card.setAttribute('aria-hidden', 'false');
-    window.HPM_VOICE && window.HPM_VOICE.say(`My take on ${p.name}: ${p.lesson}`, null, `take-${p.id}`);   // his lesson from this product, not the facts on the card
     if (small()) $('banner').classList.remove('show');
     if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // slide him and the product into the part of the map the card leaves free
     card.scrollTop = 0;
@@ -626,10 +544,8 @@
   function closeCard() {
     window.HPM_VOICE && window.HPM_VOICE.stop();
     card.classList.remove('open'); card.setAttribute('aria-hidden', 'true');
-    const was = openPin && openPin.p.id;
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
     if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // bring Dr. V back to the middle
-    if (guide >= 0 && was === FIND[guide]) { guide++; setTimeout(discover, 700); }
   }
 
   // ---------- field journal ----------
@@ -660,7 +576,7 @@
       if (small()) closeJournal();
       goTo(pin);
     }));
-    journal.querySelector('.reset').onclick = () => { if (confirm('Forget all visits and start again?')) { localStorage.removeItem(KEY); localStorage.removeItem('hpm.intro'); location.reload(); } };
+    journal.querySelector('.reset').onclick = () => { if (confirm('Forget all visits and start again?')) { localStorage.removeItem(KEY); localStorage.removeItem('hpm.intro'); localStorage.removeItem('hpm.first'); location.reload(); } };
   }
   function openJournal() { renderJournal(); journal.classList.add('open'); journal.setAttribute('aria-hidden', 'false'); }
   function closeJournal() { journal.classList.remove('open'); journal.setAttribute('aria-hidden', 'true'); }
@@ -703,50 +619,23 @@
     regions.forEach((reg, ri) => { const c = cent[ri]; reg._c = c[2] ? [c[0] / c[2], c[1] / c[2]] : [W / 2, H / 2]; });
     { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) if (regionAtPx(x, y) !== -1) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       if (x1 > x0) { BB = [x0 - 24, y0 - 30, x1 + 24, y1 + 16]; measure(); d3.select(vp).call(zoom.transform, overview()); } }   // frame the island itself, not the whole sea
-    // a clean atlas: land, water, bridges and products only
+    // a clean atlas: land, water and products only
     drawDrV(document.getElementById('avc').getContext('2d'), null);
-    buildBridges(); placeThings(); clearings(); drawBridges(); initFx(); placeDrV(); buildChart(); updateChart();
-    console.info(`map ready in ${Math.round(performance.now() - t0)} ms, ${bridges.length} bridges`);
-    loading.textContent = found.size ? 'Continue the journey →' : 'Start the journey →';
-    startBtn.disabled = false;
-    startBtn.onclick = begin;
+    readGround(); placeThings(); clearings(); initFx(); placeDrV(); buildChart(); updateChart();
+    console.info(`map ready in ${Math.round(performance.now() - t0)} ms`);
+    loading.textContent = 'Walk with Dr. V →';
+    startBtn.disabled = false; startBtn.onclick = () => begin(true);
+    $('explore').disabled = false; $('explore').onclick = () => begin(false);
     requestAnimationFrame(tick);
   });
 
-  // his first discoveries: he spots each thing, walks to it, and shows what it is for
-  const FIND = window.HPM.first, SAY = [
-    'Okay, look right here! The first thing your hand reaches for every single morning. Toothpaste. Come on, let’s see how it got there.',
-    'Paste is nothing without its partner. This little nylon brush changed how the whole world cleans its teeth.',
-    'Now this one is fun. One job, two answers! In India, and across much of Asia, people wash with water. This jet spray is how.',
-    'But in America, almost everyone reaches for paper. Same need, different habit. And that is the big lesson: habit picks the winner.'];
-  let guide = -1;
-  function discover() {
-    pins.forEach((q) => q.el.classList.remove('find'));
-    if (guide >= FIND.length) { guide = -1; localStorage.setItem('hpm.first', '1'); toast('The island is yours now. Walk anywhere, or press “Next stop”.'); return; }
-    const pin = pins.find((q) => q.p.id === FIND[guide]);
-    pin.el.classList.add('find'); follow = true; $('toast').classList.remove('show');
-    story([SAY[guide]], () => { if (guide >= 0) goTo(pin); }, `Discovery ${guide + 1} of ${FIND.length}`, 1, 'find', guide + 1, 'Take a look');
-    const s = storyEl.querySelector('.skip'); s.style.display = ''; s.textContent = 'Explore on my own';
-    s.onclick = () => { guide = -1; localStorage.setItem('hpm.first', '1'); storyEl.classList.remove('show'); pin.el.classList.remove('find'); s.textContent = 'Skip'; window.HPM_VOICE && window.HPM_VOICE.stop(); };
-  }
-  function begin() {
-    $('title').classList.add('gone');
-    const k = small() ? Math.max(fit * 1.3, 64 / PIN) : fit;   // the whole map stays in view; a phone comes closer
-    d3.select(vp).transition().duration(1400).call(zoom.transform, onScreenAt(V.x, V.y - 40, k));
-    setTimeout(() => {
-      V.el.style.transition = 'opacity .6s'; V.el.style.opacity = 1;
-      const tap = small() ? 'Tap anywhere on land to walk me there' : 'Walk me with the arrow keys or WASD (hold Shift to run), or click anywhere on land';
-      const intro = [
-        'Hello, I’m Dr. V, a product doctor. Most doctors study what makes people sick. I study what keeps products healthy.',
-        'For years I have asked one question: why do some products stay on our shelves for generations, while others vanish? This map is my answer, one land for each part of an ordinary day, from the bathroom shelf to the open road.',
-        'Bridges lead from one land to the next. When I stand next to a product, its name lights up. Click it and I’ll open my field notes.',
-        `${tap}. Not sure where to go? Press “Next stop”.`
-      ];
-      const go = () => { playing = true; localStorage.setItem('hpm.intro', '1'); follow = true; const rr = regionAtPx(V.x, V.y); if (rr >= 0) { V.region = rr; if (localStorage.getItem('hpm.first')) chapterBanner(rr); else { guide = 0; discover(); } } };
-      if (localStorage.getItem('hpm.intro')) { go(); toast(`Welcome back · ${found.size}/${products.length} visited`); }
-      else story(intro, go, 'Dr. V', 2);
-    }, 1500);
+  function begin(withStory) {
+    $('title').classList.add('gone'); playing = true; V.region = regionAtPx(V.x, V.y);
+    V.el.style.transition = 'opacity .6s'; V.el.style.opacity = 1;
+    if (withStory) { startTour(); return; }
+    d3.select(vp).transition().duration(1200).call(zoom.transform, small() ? onScreenAt(V.x, V.y - 40, Math.max(fit * 1.3, 64 / PIN)) : overview());
+    toast('Click any product to read its story, or walk anywhere.');
   }
 
-  window.HPM_DEBUG = { pins, V, regions, found, walkable, bridges, findPath, regionAtPx, W, H, bridgeAssist };
+  window.HPM_DEBUG = { pins, V, regions, found, walkable, findPath, regionAtPx, W, H, JOURNEY, get tour() { return tour; } };
 })();

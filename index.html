@@ -159,10 +159,11 @@
   #title .by { font-size: 13px; color: var(--muted); }
   .btn { border: 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 12px 22px; font-size: 15px; font-weight: 600; cursor: pointer; }
   .btn:hover:not(:disabled) { background: #000; }
+  .btn.quiet { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); } .btn.quiet:hover:not(:disabled) { background: rgba(31,36,48,.06); }
   .btn:disabled { opacity: .6; cursor: progress; }
 
   /* Product card */
-  #card { position: fixed; right: 72px; top: 84px; bottom: 76px; width: min(400px, calc(100vw - 32px)); background: var(--paper); border-radius: 18px;
+  #card { position: fixed; right: 94px; top: 84px; bottom: 76px; width: min(400px, calc(100vw - 32px)); background: var(--paper); border-radius: 18px;
     box-shadow: var(--shadow); overflow-y: auto; padding: 24px 26px; transform: translateX(calc(100% + 120px)); transition: transform .35s cubic-bezier(.2,.8,.2,1); z-index: 5; }
   #card.open { transform: none; }
   .x { position: absolute; right: 14px; top: 14px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(31,36,48,.07); font-size: 18px; cursor: pointer; }
@@ -239,11 +240,12 @@
   </header>
   <div id="hud">
     <button class="pill" id="journalBtn">Field Journal · <b id="count">0</b>/<span id="total">0</span> visited</button>
-    <button class="pill go" id="nextBtn">Next stop →</button>
-    <button class="pill" id="voiceBtn" aria-pressed="true" title="Hear Dr. V think out loud"><span class="ic">◉</span> <span class="lb">Voice on</span></button>
+    <button class="pill go" id="storyBtn">▶ Dr. V’s story</button>
+    <button class="pill" id="nextBtn">Next stop →</button>
+    <button class="pill" id="voiceBtn" aria-pressed="true" title="Hear Dr. V tell his journey"><span class="ic">◉</span> <span class="lb">Voice on</span></button>
     <button class="pill" id="musicBtn" aria-pressed="false" title="Music: House of the Rising Sun (traditional), our own arrangement"><span class="ic">♪</span> <span class="lb">Music off</span></button>
   </div>
-  <div id="hint">Walk with the arrow keys or WASD, or click on land. Near a product its name lights up: click it to open the notes.</div>
+  <div id="hint">Walk with the arrow keys or WASD, or click on land. Click any product to read its story.</div>
   <a id="mark" href="https://vinayakbmarketing.com/" target="_blank" rel="noopener" aria-label="Vinayak Patel, portfolio"><svg viewBox="0 0 72 52" aria-hidden="true"><text x="2" y="35">VP</text><path class="arrow" d="M4 46 L58 32"/><path class="arrow" d="M50.6 30.4 L58 32 L54.4 38.8"/></svg></a>
   <aside id="chart" aria-label="Chart: need or want"></aside>
   <div id="zoomctl">
@@ -268,9 +270,10 @@
     <div class="box">
       <div class="kick">A research journey · Tool 2 of 20</div>
       <h2>The Happy Product Map</h2>
-      <p>Everyday products people love, mapped by category: from the bathroom shelf to the open road. Walk the map with Dr. V, the product doctor, and find out the one thing, and the marketing, that kept each product on shelves for years.</p>
+      <p>Everyday products people love, mapped by category: from the bathroom shelf to the open road. Walk with Dr. V, the product doctor, while he tells his story, or explore on your own and click any product to read what kept it on shelves for years.</p>
       <div class="meta">
         <button class="btn" id="start" disabled><span id="loading">Unrolling the map…</span></button>
+        <button class="btn quiet" id="explore" disabled>Explore on my own</button>
         <span class="by">Research by Vinayak Patel</span>
       </div>
     </div>
@@ -279,6 +282,7 @@
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="js/products.js"></script>
   <script src="js/uses.js"></script>
+  <script src="js/story.js"></script>
   <script src="js/music.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/app.js"></script>

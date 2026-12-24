@@ -19,4 +19,3 @@ window.HPM.world = {
 };
 window.HPM.world.toiletpaper = window.HPM.world.jetspray; window.HPM.world.toothbrush = window.HPM.world.colgate; window.HPM.world.stanley = window.HPM.world.milton;
 // Dr. V’s first discoveries, in order, standing in a ring around the place where he starts
-window.HPM.first = ['colgate', 'toothbrush', 'jetspray', 'toiletpaper'];
