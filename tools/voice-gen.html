@@ -1,9 +1,9 @@
 <!doctype html>
 <!-- Records Dr. V's lines with Kokoro, a free open-source voice model (Apache 2.0), running in this browser.
-     Open http://localhost:5510/tools/voice-gen.html while tools/serve.ps1 is running. The model (~90 MB) is fetched
+     Open http://localhost:5520/tools/voice-gen.html while tools/serve.ps1 is running. The model (~90 MB) is fetched
      once from Hugging Face; each line of voice-script.csv is saved as audio/voice/<key>.wav. Run
      tools/make-voice-manifest.ps1 afterwards so the map plays them. Add ?only=intro-1,land-bath to redo some lines,
-     ?voice=am_michael to pick another voice. -->
+     ?voice=am_puck to pick another voice. -->
 <meta charset="utf-8"><title>Record Dr. V</title>
 <body style="font:15px system-ui;padding:20px;max-width:760px">
 <h2>Record Dr. V's voice</h2>
@@ -27,7 +27,7 @@ function wav16(samples, rate) {
 }
 window.VG = { done: 0, total: 0, failed: [], finished: false };
 const q = new URLSearchParams(location.search);
-const VOICE = q.get('voice') || 'am_michael', SPEED = Number(q.get('speed') || 0.92);
+const VOICE = q.get('voice') || 'am_fenrir', SPEED = Number(q.get('speed') || 1.02);
 const only = q.get('only') ? q.get('only').split(',') : null;
 try {
   const csv = await (await fetch('../voice-script.csv')).text();
@@ -38,7 +38,7 @@ try {
   log('Model ready.');
   for (const [key, line] of rows) {
     // said the way a person would say it
-    const text = line.replace(/\bDr\. V\b/g, 'Doctor V').replace(/[“”]/g, '"').replace(/’/g, "'").replace(/&/g, 'and');
+    const text = line.replace(/\bDr\. V\b/g, 'Doctor V').replace(/WD-40/g, 'W D forty').replace(/F-91W/g, 'F ninety-one W').replace(/\b501\b/g, 'five oh one').replace(/\b1100\b/g, 'eleven hundred').replace(/\b800\b/g, 'eight hundred').replace(/\b3M\b/g, 'three M').replace(/PlayStation 2/g, 'PlayStation two').replace(/[“”]/g, '"').replace(/’/g, "'").replace(/&/g, 'and');
     try {
       const audio = await tts.generate(text, { voice: VOICE, speed: SPEED });
       const blob = wav16(audio.audio, audio.sampling_rate);

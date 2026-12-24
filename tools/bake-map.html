@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Turns the painted island (img/island.png) into the picture and the land data the map uses:
+     img/map.webp  = the finished map: his painting with softened ink, raised land, and water shaded by depth
+     img/lands.png = which land each 4x4 px cell belongs to (red channel: 0 sea, 255 river, otherwise land number)
+     Open http://localhost:5520/tools/bake-map.html after changing the painting or the `at` points in js/products.js. -->
+<meta charset="utf-8"><title>Bake the map</title><body style="margin:0;background:#0d3a66"><pre id="log" style="color:#fff"></pre>
+<script src="../js/products.js"></script>
+<script type="module">
+const regions = window.HPM.regions, SC = 1.75, MS = 4;
+const img = new Image(); img.src = '../img/island.png'; await img.decode();
+const W = Math.round(img.width * SC), H = Math.round(img.height * SC), mw = Math.ceil(W / MS), mh = Math.ceil(H / MS), N = mw * mh;
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
+// ---------- 1. read the lands from the painting's colours: blue = water ----------
+const [, o] = cv(mw, mh); o.drawImage(img, 0, 0, mw, mh);
+const px = o.getImageData(0, 0, mw, mh).data, dry = new Uint8Array(N), mask = new Uint8Array(N);
+for (let i = 0; i < N; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2]; dry[i] = b - r > 45 && b >= g - 18 ? 0 : 1; }
+const erode = (E) => { const c = new Uint8Array(N); for (let y = E; y < mh - E; y++) for (let x = E; x < mw - E; x++) { let ok = dry[y * mw + x]; for (let dy = -E; ok && dy <= E; dy++) for (let dx = -E; dx <= E; dx++) if (!dry[(y + dy) * mw + x + dx]) { ok = 0; break; } c[y * mw + x] = ok; } return c; };
+const comps = (core) => { const lab = new Int16Array(N).fill(-1), list = []; for (let s = 0; s < N; s++) { if (!core[s] || lab[s] >= 0) continue; const id = list.length, st = [s]; let n = 0, sx = 0, sy = 0; lab[s] = id; while (st.length) { const c = st.pop(), cx = c % mw, cy = (c / mw) | 0; n++; sx += cx; sy += cy; for (const nb of [c - 1, c + 1, c - mw, c + mw]) if (nb >= 0 && nb < N && core[nb] && lab[nb] < 0) { lab[nb] = id; st.push(nb); } } list.push({ n, fx: sx / n / mw, fy: sy / n / mh }); } return [lab, list]; };
+const grow = (lab, steps) => { let front = []; for (let i = 0; i < N; i++) if (lab[i] >= 0) front.push(i); for (let k = 0; k < steps; k++) { const next = []; for (const c of front) for (const nb of [c - 1, c + 1, c - mw, c + mw]) if (nb >= 0 && nb < N && dry[nb] && lab[nb] < 0) { lab[nb] = lab[c]; next.push(nb); } front = next; } };
+const E = 5, [lab, list] = comps(erode(E)), big = Math.max(...list.map((c) => c.n));   // shrink first, so a sandbar never joins two lands
+const toReg = new Int16Array(list.length).fill(-1), pairs = [], used = new Set();
+list.forEach((c, ci) => c.n > big * 0.12 && regions.forEach((r, ri) => pairs.push([Math.hypot(c.fx - r.at[0], c.fy - r.at[1]), ci, ri])));
+pairs.sort((a, b) => a[0] - b[0]); for (const [, ci, ri] of pairs) if (toReg[ci] < 0 && !used.has(ri)) { toReg[ci] = ri; used.add(ri); }
+for (let i = 0; i < N; i++) lab[i] = lab[i] >= 0 ? toReg[lab[i]] : -1; grow(lab, E + 4);
+const DIR = [[1, 0], [0, 1], [1, 1], [1, -1]], hit = (x, y, dx, dy) => { for (let k = 1; k <= 14; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || Y < 0 || X >= mw || Y >= mh) return -1; const v = lab[Y * mw + X]; if (v >= 0) return v; } return -1; };
+for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const i = y * mw + x; if (lab[i] >= 0) { mask[i] = lab[i] + 1; continue; } let river = false; for (const [dx, dy] of DIR) { const a = hit(x, y, dx, dy), b = hit(x, y, -dx, -dy); if (a >= 0 && b >= 0 && a !== b) { river = true; break; } } mask[i] = river ? 255 : 0; }
+{ const [c, g] = cv(mw, mh), d = g.createImageData(mw, mh); for (let i = 0; i < N; i++) { d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = mask[i]; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); const b = await new Promise((z) => c.toBlob(z, 'image/png')); await fetch('../img/lands.png', { method: 'PUT', body: b }); }
+// ---------- 2. all solid ground (lands and islets, not the white wave strokes) ----------
+const [gl, gc] = comps(erode(2)); for (let i = 0; i < N; i++) if (gl[i] >= 0 && gc[gl[i]].n < 40) gl[i] = -1; grow(gl, 4);
+const land = new Uint8Array(N); for (let i = 0; i < N; i++) land[i] = gl[i] >= 0 ? 1 : 0;
+{ const out = new Uint8Array(N), q = []; for (let i = 0; i < N; i++) if (!land[i] && (i < mw || i >= N - mw || i % mw === 0 || i % mw === mw - 1)) { out[i] = 1; q.push(i); } while (q.length) { const c = q.pop(); for (const nb of [c - 1, c + 1, c - mw, c + mw]) if (nb >= 0 && nb < N && !land[nb] && !out[nb]) { out[nb] = 1; q.push(nb); } } for (let i = 0; i < N; i++) if (!out[i]) land[i] = 1; }   // ponds stay as painted
+// distance to the nearest shore, in cells (two-pass chamfer)
+const dist = new Float32Array(N); for (let i = 0; i < N; i++) dist[i] = land[i] ? 0 : 1e4;
+for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const i = y * mw + x; if (x) dist[i] = Math.min(dist[i], dist[i - 1] + 1); if (y) { dist[i] = Math.min(dist[i], dist[i - mw] + 1); if (x) dist[i] = Math.min(dist[i], dist[i - mw - 1] + 1.414); if (x < mw - 1) dist[i] = Math.min(dist[i], dist[i - mw + 1] + 1.414); } }
+for (let y = mh - 1; y >= 0; y--) for (let x = mw - 1; x >= 0; x--) { const i = y * mw + x; if (x < mw - 1) dist[i] = Math.min(dist[i], dist[i + 1] + 1); if (y < mh - 1) { dist[i] = Math.min(dist[i], dist[i + mw] + 1); if (x) dist[i] = Math.min(dist[i], dist[i + mw - 1] + 1.414); if (x < mw - 1) dist[i] = Math.min(dist[i], dist[i + mw + 1] + 1.414); } }
+const sample = (f, x, y) => { x = Math.max(0, Math.min(mw - 1.001, x)); y = Math.max(0, Math.min(mh - 1.001, y)); const x0 = x | 0, y0 = y | 0, u = x - x0, v = y - y0, i = y0 * mw + x0; return (f[i] * (1 - u) + f[i + 1] * u) * (1 - v) + (f[i + mw] * (1 - u) + f[i + mw + 1] * u) * v; };
+const smoothF = (src, r) => { let a = Float32Array.from(src); for (let k = 0; k < r; k++) { const b = new Float32Array(N); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const i = y * mw + x, l = x ? i - 1 : i, rr = x < mw - 1 ? i + 1 : i, t = y ? i - mw : i, d = y < mh - 1 ? i + mw : i; b[i] = (a[i] * 2 + a[l] + a[rr] + a[t] + a[d]) / 6; } a = b; } return a; };
+const landS = smoothF(land, 2), distS = smoothF(dist, 4), lift = smoothF(land, 14);
+// ---------- 3. soften the ink: thin dark lines are filled from their surroundings, trees and rocks stay ----------
+const iw = img.width, ih = img.height, [sc, sg] = cv(iw, ih); sg.drawImage(img, 0, 0); const src = sg.getImageData(0, 0, iw, ih), s = src.data, M = iw * ih, lum = new Float32Array(M);
+for (let i = 0; i < M; i++) lum[i] = 0.3 * s[i * 4] + 0.59 * s[i * 4 + 1] + 0.11 * s[i * 4 + 2];
+const pick = (f, max, R) => { const at = new Uint32Array(M); for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) { let b = y * iw + x; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= iw || Y >= ih) continue; const j = Y * iw + X; if (max ? f[j] > f[b] : f[j] < f[b]) b = j; } at[y * iw + x] = b; } return at; };
+const up = pick(lum, true, 1), lumUp = new Float32Array(M); for (let i = 0; i < M; i++) lumUp[i] = lum[up[i]]; const dn = pick(lumUp, false, 1);
+{ const d = new Uint8ClampedArray(s); for (let i = 0; i < M; i++) { const j = up[dn[i]], gap = lum[j] - lum[i], t = Math.min(0.72, Math.max(0, (gap - 12) / 60)); for (let k = 0; k < 3; k++) d[i * 4 + k] = s[i * 4 + k] * (1 - t) + s[j * 4 + k] * t; } src.data.set(d); sg.putImageData(src, 0, 0); }
+const [oc, og] = cv(W, H); og.drawImage(sc, 0, 0, W, H); const im = og.getImageData(0, 0, W, H), D = im.data;
+// ---------- 4. water, light and colour ----------
+const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const noise = (x, y) => { const a = Math.floor(x), b = Math.floor(y); let u = x - a, v = y - b; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hash(a, b) * (1 - u) + hash(a + 1, b) * u) * (1 - v) + (hash(a, b + 1) * (1 - u) + hash(a + 1, b + 1) * u) * v; };
+const swell = (x, y) => { const w = noise(x / 90, y / 90) * 5; return 0.5 * noise(x / 34 + w * .3, y / 15 + w) + 0.32 * noise(x / 15 - w, y / 7 + w) + 0.18 * noise(x / 6, y / 3.4); };
+const ramp = [[0, [166, 226, 208]], [2.2, [98, 204, 200]], [6, [46, 168, 186]], [14, [24, 124, 164]], [30, [15, 86, 134]], [60, [11, 62, 106]]], DEEP = [11, 62, 106];
+const col = (d) => { for (let k = 1; k < ramp.length; k++) if (d < ramp[k][0]) { const [a, ca] = ramp[k - 1], [b, cb] = ramp[k], t = (d - a) / (b - a); return [ca[0] + (cb[0] - ca[0]) * t, ca[1] + (cb[1] - ca[1]) * t, ca[2] + (cb[2] - ca[2]) * t]; } return DEEP; };
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+for (let y = 0; y < H; y++) { let prev = swell(-1, y); for (let x = 0; x < W; x++) {
+  const i = (y * W + x) * 4, cx = x / MS - .5, cy = y / MS - .5, a = ss(0.42, 0.62, sample(landS, cx, cy)); let r = D[i], g = D[i + 1], b = D[i + 2];
+  const h = a < 1 ? swell(x, y) : 0;
+  if (a > 0) {   // land: a little more colour and light, brighter on the edge facing the sun, darker on the far edge
+    const e = sample(lift, cx - 5, cy - 5) - sample(lift, cx + 5, cy + 5), l = 1 - e * 0.55, q = 0.3 * r + 0.59 * g + 0.11 * b;
+    r = (q + (r - q) * 1.12) * l * 1.05 + 4; g = (q + (g - q) * 1.12) * l * 1.04 + 2; b = (q + (b - q) * 1.12) * l;
+  }
+  if (a < 1) {
+    const d = Math.max(0, sample(distS, cx, cy) + (h - .5) * 2.6), c = col(d), sl = (h - prev) * 9, hi = Math.max(0, sl - .25) * ss(1, 10, d);
+    const sh = ss(0.05, 0.9, sample(landS, cx - 4.5, cy - 6)) * 0.42;   // the land's shadow on the water
+    const foam = ss(1.9, 0.5, d) * ss(.42, .62, h) * .85;
+    const k = (1 + sl * .3 + (h - .5) * .22) * (1 - sh); let R = c[0] * k + hi * 70, G = c[1] * k + hi * 80, B = c[2] * k + hi * 85;
+    R += (255 - R) * foam; G += (255 - G) * foam; B += (255 - B) * foam;
+    r = R + (r - R) * a; g = G + (g - G) * a; b = B + (b - B) * a;
+  }
+  prev = h;
+  const ed = Math.min(x, y, W - 1 - x, H - 1 - y), f = (1 - ss(0, 110, ed)) * (1 - a * ss(4, 26, ed));   // fades into the page's own sea
+  D[i] = r + (DEEP[0] - r) * f; D[i + 1] = g + (DEEP[1] - g) * f; D[i + 2] = b + (DEEP[2] - b) * f;
+} }
+og.putImageData(im, 0, 0); oc.style.width = '1290px'; document.body.prepend(oc);
+const blob = await new Promise((z) => oc.toBlob(z, 'image/webp', 0.88)), res = await fetch('../img/map.webp', { method: 'PUT', body: blob });
+window.B = `${res.status} ${(blob.size / 1024) | 0} KB, ${used.size} lands`; document.getElementById('log').textContent = window.B;
+</script>

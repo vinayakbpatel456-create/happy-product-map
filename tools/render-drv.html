@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- Photographs Dr. V standing (frame 0) and through 12 steps of a walk, and saves the strip img/drv.webp. -->
+<meta charset="utf-8"><title>Dr. V</title><body style="margin:0;background:#7c9a55">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { drV } from './products3d.js';
+const FW = 162, FH = 360, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(FW * 2, FH * 2, false); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.92; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture, out = document.createElement('canvas'); out.width = FW * 13; out.height = FH;
+const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.filter = 'saturate(1.2) contrast(1.04)';
+const H = 4.1, cam = new T.OrthographicCamera(-H * FW / FH / 2, H * FW / FH / 2, H / 2, -H / 2, 0.1, 50); cam.position.set(0, 1.9 + 3, 10); cam.lookAt(0, 1.9, 0);
+for (let i = 0; i < 13; i++) {
+  const sc = new T.Scene(); sc.environment = env; const o = drV(i ? (i - 1) / 12 * Math.PI * 2 : null); o.rotation.y = -0.72; sc.add(o);
+  const k = new T.DirectionalLight('#fff3df', 2.4); k.position.set(-3, 7, 6); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.normalBias = .02; Object.assign(k.shadow.camera, { left: -3, right: 3, top: 4, bottom: -3 }); k.target.position.set(0, 1.9, 0);
+  sc.add(k, k.target); r.render(sc, cam); g.drawImage(r.domElement, i * FW, 0, FW, FH);
+}
+document.body.append(out);
+out.toBlob(async (b) => { const s = await fetch('../img/drv.webp', { method: 'PUT', body: b }); window.D = s.status + ' ' + b.size; }, 'image/webp', 0.92);
+</script>

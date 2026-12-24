@@ -1,5 +1,5 @@
 # Minimal static file server for previewing the site (no Python/Node needed).
-param([int]$Port = 5500)
+param([int]$Port = 5520)   # 5520 belongs to the Happy Product Map only (the portfolio uses 5510)
 
 $root = Split-Path -Parent $PSScriptRoot
 $listener = New-Object System.Net.HttpListener
@@ -21,11 +21,11 @@ while ($listener.IsListening) {
   $ctx = $listener.GetContext()
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
   if ($path -eq '' -or $path.EndsWith('/')) { $path += 'index.html' }
-  # local tooling only: tools/voice-gen.html saves the recorded voice clips here (audio/voice/<key>.wav), nothing else can be written
+  # local tooling only: the pages in tools/ save voice clips and product pictures here, nothing else can be written
   if ($ctx.Request.HttpMethod -eq 'PUT') {
     $name = [IO.Path]::GetFileName($path)
-    if ($path -match '^audio/voice/[a-z0-9-]+\.wav$') {
-      $dest = Join-Path $root ('audio\voice\' + $name)
+    if ($path -match '^(audio/voice/[a-z0-9-]+\.wav|img/products/[a-z0-9-]+\.webp|img/(map\.webp|lands\.png|drv\.webp)|_work/[a-z0-9_-]+\.(wav|webp))$') {
+      $dest = Join-Path $root ($path -replace '/', '\')
       $fs = [IO.File]::Create($dest); $ctx.Request.InputStream.CopyTo($fs); $fs.Close()
       $ctx.Response.StatusCode = 201
     } else { $ctx.Response.StatusCode = 403 }
@@ -38,6 +38,7 @@ while ($listener.IsListening) {
     $ext = [IO.Path]::GetExtension($file).ToLower()
     $ctx.Response.ContentType = if ($types[$ext]) { $types[$ext] } else { 'application/octet-stream' }
     $ctx.Response.Headers.Add('Cache-Control', 'no-store')
+    if ($path -like 'tools/*') { $ctx.Response.Headers.Add('Cross-Origin-Opener-Policy', 'same-origin'); $ctx.Response.Headers.Add('Cross-Origin-Embedder-Policy', 'credentialless') }   # lets the voice model use all CPU cores
     $ctx.Response.OutputStream.Write($bytes, 0, $bytes.Length)
   } else {
     $ctx.Response.StatusCode = 404

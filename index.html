@@ -7,10 +7,10 @@
 <meta name="description" content="Everyday products, mapped by category and walked by Dr. V, the product doctor: what made each product win and the marketing that kept it on shelves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Patrick+Hand+SC&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #486292; --accent: #d9562b; --sun: #f2c94c;
+    --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #0b3e6a; --accent: #d9562b; --sun: #f2c94c;
     --serif: 'Instrument Serif', Georgia, serif; --sans: 'Inter', system-ui, sans-serif;
     --shadow: 0 10px 30px rgba(10,25,50,.22), 0 2px 6px rgba(10,25,50,.12);
   }
@@ -19,23 +19,25 @@
   button { font: inherit; color: inherit; }
 
   #viewport { position: fixed; inset: 0; touch-action: none; cursor: crosshair; }
-  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-  #map { width: 100%; height: 100%; display: block;   /* the painting fades into the sea at its edges, so no frame shows */
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
-    -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #map { width: 100%; height: 100%; display: block; }
   #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cloud { position: absolute; left: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(8,20,36,.2), rgba(8,20,36,0)); animation: drift linear infinite; will-change: transform; }
+  @keyframes drift { from { transform: translateX(-800px); } to { transform: translateX(3500px); } }
 
-  /* Region labels: quiet uppercase, like a printed atlas */
-  .rlabel { position: absolute; transform: translate(-50%, -50%) scale(var(--ls, 1)); transform-origin: 50% 50%; pointer-events: none; text-align: center;
-    font-family: 'Patrick Hand SC', var(--sans); font-weight: 400; font-size: 34px; letter-spacing: .05em; line-height: 1.02; white-space: nowrap; color: #fff;
-    text-shadow: -1.5px -1.5px 0 #1e1d22, 1.5px -1.5px 0 #1e1d22, -1.5px 1.5px 0 #1e1d22, 1.5px 1.5px 0 #1e1d22, 0 2px 0 #1e1d22, 0 0 8px rgba(20,25,35,.5); }   /* hand-lettered, inked outline like an atlas */
-  .rlabel small { display: block; font-size: 15px; letter-spacing: .2em; opacity: .85; margin-bottom: 0; }
+  /* Land names: small clean capitals, like a printed atlas */
+  .rlabel { position: absolute; transform: translate(-50%, -50%) scale(var(--ls, 1)); pointer-events: none; text-align: center; z-index: 4000;
+    font-family: var(--sans); font-weight: 700; font-size: 30px; letter-spacing: .07em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: #fff;
+    text-shadow: 0 0 3px rgba(12,18,28,.9), 0 1px 6px rgba(12,18,28,.85), 0 0 18px rgba(12,18,28,.55); }
+  .rlabel small { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; letter-spacing: 0; line-height: 1; opacity: .95; }
 
   /* Products */
-  .pin { position: absolute; width: 60px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer;
+  .pin { position: absolute; width: 84px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer;
     transform: translate(-50%, -100%) scale(var(--ps, 1)); transform-origin: 50% 100%; transition: opacity .3s, filter .3s; }
-  .pin svg { width: 60px; height: 84px; overflow: visible; display: block; transform-origin: 50% 100%; transition: transform .2s; }
-  .pin:hover svg, .pin:focus-visible svg { transform: translateY(-4px) scale(1.06); }
+  .pin img { width: 84px; height: 84px; display: block; transform-origin: 50% 100%; transition: transform .2s; user-select: none; -webkit-user-drag: none; }
+  .pin:hover, .pin:focus-visible, .pin.near { z-index: 5000 !important; }
+  .pin:hover img, .pin:focus-visible img, .pin.near img { transform: scale(1.14); }
+  body:not(.zoomed) .pin img { image-rendering: -webkit-optimize-contrast; }   /* small on screen: keep edges crisp */
   .pin:focus-visible { outline: none; }
   .pin.on::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 44px; height: 11px; transform: translateX(-50%); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
   .pin .tag { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 9px;
@@ -43,16 +45,16 @@
   .pin:hover .tag, .pin:focus-visible .tag, .pin.on .tag { opacity: 1; }
   .pin.seen .tag::before { content: '✓ '; color: #2f8f5b; }
   /* when Dr. V stands next to a product, its name lights up underneath it: click to open the field notes */
-  .pin.near .tag { opacity: 1; bottom: auto; top: 100%; transform: translate(-50%, 6px); background: var(--ink); color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 14px rgba(10,20,40,.3); animation: nearIn .25s ease-out; }
+  .pin.near .tag, .pin.on .tag { opacity: 1; bottom: auto; top: 100%; transform: translate(-50%, 6px); background: var(--ink); color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 14px rgba(10,20,40,.3); animation: nearIn .25s ease-out; }
   .pin.near .tag::after { content: " ›"; color: var(--accent); }
   .pin.near.seen .tag::before { color: #7ee2a8; }
   @keyframes nearIn { from { opacity: 0; transform: translate(-50%, 0); } }
   .pin.dim { opacity: .22; filter: grayscale(1); }
 
-  /* Dr. V: a pixel-art figure, redrawn frame by frame as he walks */
+  /* Dr. V: rendered frames, one per step of his walk */
   #drv { position: absolute; width: 36px; height: 80px; transform: translate(-50%, -100%) scale(var(--vs, 1)); transform-origin: 50% 100%; pointer-events: none; z-index: 2; }
   #drv::before { content: ''; position: absolute; left: 6px; right: 6px; bottom: -3px; height: 6px; border-radius: 50%; background: rgba(15,25,45,.35); }
-  #drv canvas, #story .av canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; position: relative; }
+  #drv canvas, #story .av canvas { width: 100%; height: 100%; display: block; position: relative; }
   #drv.left canvas { transform: scaleX(-1); }
   #target { position: absolute; width: 22px; height: 10px; border: 2.5px solid #fff; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--ps, 1)); pointer-events: none; display: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.25); }
 
@@ -120,7 +122,7 @@
   /* what Dr. V is saying, word by word, like a narrated story */
   #caption { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px); opacity: 0; transition: opacity .35s, transform .35s; z-index: 5; pointer-events: none;
     max-width: min(760px, calc(100vw - 40px)); text-align: center; font-family: var(--sans); font-size: 19px; line-height: 1.55; font-weight: 500; color: #fff;
-    background: rgba(18,22,32,.62); backdrop-filter: blur(6px); padding: 10px 20px 12px; border-radius: 14px; }
+    background: rgba(18,22,32,.82); padding: 10px 20px 12px; border-radius: 14px; }
   #caption.show { opacity: 1; transform: translate(-50%, 0); }
   #caption span { transition: background .15s, color .15s; border-radius: 4px; padding: 0 2px; }
   #caption span.now { background: #f2c14e; color: #1b1b1f; }
@@ -142,7 +144,7 @@
   #story .row .skip { background: transparent; color: var(--muted); }
 
   /* Opening card */
-  #title { position: fixed; inset: 0; display: grid; place-items: center; z-index: 8; background: rgba(12,32,62,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .5s; padding: 16px; }
+  #title { position: fixed; inset: 0; display: grid; place-items: center; z-index: 8; background: rgba(8,24,46,.62); transition: opacity .5s; padding: 16px; }
   #title.gone { opacity: 0; pointer-events: none; }
   #title .box { width: min(560px, 100%); background: var(--paper); border-radius: 20px; box-shadow: var(--shadow); padding: 34px 38px 30px; }
   #title .kick { font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
@@ -163,7 +165,7 @@
   #card .region { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   #card .region i { width: 10px; height: 10px; border-radius: 50%; }
   #card .hero { display: flex; gap: 14px; align-items: flex-end; margin: 14px 0 4px; }
-  #card .hero svg { width: 48px; height: 67px; flex: none; }
+  #card .hero img { width: 104px; height: 104px; flex: none; margin: -8px 0 -6px -8px; }
   #card h2 { font-family: var(--serif); font-weight: 400; font-size: 38px; line-height: 1; margin: 0; }
   #card .by { font-size: 13.5px; color: var(--muted); margin: 8px 0 18px; }
   #card .one { font-family: var(--serif); font-style: italic; font-size: 24px; line-height: 1.25; margin: 0 0 10px; }
@@ -214,14 +216,7 @@
 </style>
 </head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <filter id="wobble" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </svg>
-
-  <div id="viewport" aria-label="The Optimistic Planet. Tap or click to walk Dr. V there; drag to look around; scroll or pinch to zoom.">
+  <div id="viewport" aria-label="The Happy Product Map. Tap or click to walk Dr. V there; drag to look around; scroll or pinch to zoom.">
     <div id="world">
       <canvas id="map"></canvas>
       <canvas id="fx" aria-hidden="true"></canvas>
@@ -264,7 +259,7 @@
     <div class="box">
       <div class="kick">A research journey · Tool 2 of 20</div>
       <h2>The Happy Product Map</h2>
-      <p>Everyday products people love, mapped by category: from the bathroom shelf to the open road. Walk the planet with Dr. V, the product doctor, and find out the one thing, and the marketing, that kept each product on shelves for years.</p>
+      <p>Everyday products people love, mapped by category: from the bathroom shelf to the open road. Walk the map with Dr. V, the product doctor, and find out the one thing, and the marketing, that kept each product on shelves for years.</p>
       <div class="meta">
         <button class="btn" id="start" disabled><span id="loading">Unrolling the map…</span></button>
         <span class="by">Research by Vinayak Patel</span>
@@ -274,7 +269,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="js/products.js"></script>
-  <script src="js/doodles.js"></script>
   <script src="js/music.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/app.js"></script>

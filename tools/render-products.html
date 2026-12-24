@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- Photographs the 3D product models in products3d.js and saves img/products/<id>.webp.
+     Open http://localhost:5520/tools/render-products.html (add ?only=colgate,nike for some, ?sheet=1 to look without saving). -->
+<meta charset="utf-8"><title>Product pictures</title>
+<body style="margin:0;background:#7c9a55;font:11px system-ui;display:flex;flex-wrap:wrap;gap:4px;padding:6px">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MODELS } from './products3d.js';
+window.R = { done: 0, failed: [], finished: false };
+const q = new URLSearchParams(location.search), only = q.get('only') && q.get('only').split(','), S = 1024, OUT = 288;
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(S, S, false); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.92; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture;
+for (const [id, make] of Object.entries(MODELS)) {
+  if (only && !only.includes(id)) continue;
+  try {
+    const sc = new T.Scene(); sc.environment = env;
+    const o = make(); sc.add(o); o.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), rad = b.getSize(new T.Vector3()).length() / 2;
+    const key = new T.DirectionalLight('#fff3df', 2.6); key.position.set(c.x - 2.4 * rad, c.y + 3.2 * rad, c.z + 2.8 * rad); key.target.position.copy(c); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.normalBias = 0.02;
+    Object.assign(key.shadow.camera, { left: -rad * 1.1, right: rad * 1.1, top: rad * 1.1, bottom: -rad * 1.1, near: 0.1, far: rad * 9 });
+    const rim = new T.DirectionalLight('#cfe4ff', 1.1); rim.position.set(c.x + 3 * rad, c.y + 1.5 * rad, c.z - 2 * rad); rim.target.position.copy(c);
+    sc.add(key, key.target, rim, rim.target);
+    const cam = new T.PerspectiveCamera(20, 1, 0.1, 100), d = rad / Math.sin(T.MathUtils.degToRad(10)) * 1.02;
+    cam.position.set(c.x, c.y + d * 0.3, c.z + d * 0.954); cam.lookAt(c);
+    r.render(sc, cam);
+    // crop to the object, then scale so every product carries a similar visual weight, standing on the bottom edge
+    const t = document.createElement('canvas'); t.width = t.height = S; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(r.domElement, 0, 0);
+    const px = g.getImageData(0, 0, S, S).data; let x0 = S, y0 = S, x1 = 0, y1 = 0;
+    for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) if (px[(y * S + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const w = x1 - x0 + 2, h = y1 - y0 + 2, M = OUT - 34, k = Math.min(M / w, M / h, 0.86 * M / Math.sqrt(w * h));
+    const out = document.createElement('canvas'); out.width = out.height = OUT; const u = out.getContext('2d'); u.imageSmoothingQuality = 'high';
+    const W = w * k, H = h * k, X = (OUT - W) / 2, Y = OUT - 14 - H;
+    u.save(); u.filter = 'blur(7px)'; u.fillStyle = 'rgba(12,18,28,.5)'; u.beginPath(); u.ellipse(OUT / 2 + 5, OUT - 17, W * 0.44, 9 + H * 0.02, 0, 0, 7); u.fill(); u.restore();   // where it touches the ground
+    u.save(); u.shadowColor = 'rgba(255,255,255,.55)'; u.shadowBlur = 5; u.drawImage(t, x0, y0, w, h, X, Y, W, H); u.restore();   // a breath of light around it, so it reads on any land
+    u.filter = 'saturate(1.28) contrast(1.05)'; u.drawImage(t, x0, y0, w, h, X, Y, W, H);
+    if (!q.get('sheet')) { const blob = await new Promise((z) => out.toBlob(z, 'image/webp', 0.9)); const s = await fetch(`../img/products/${id}.webp`, { method: 'PUT', body: blob }); if (!s.ok) throw new Error('save ' + s.status); }
+    out.style.width = '118px'; const f = document.createElement('div'); f.append(out, document.createElement('br'), id); document.body.append(f); R.done++;
+    o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) { m.material.map && m.material.map.dispose(); m.material.dispose(); } });
+  } catch (e) { R.failed.push(id + ': ' + e.message); }
+}
+R.finished = true;
+</script>

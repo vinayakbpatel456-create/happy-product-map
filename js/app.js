@@ -1,19 +1,17 @@
-// The Happy Product Map: Vinayak's journey through the products that shaped him, walked by Dr. V, the product doctor.
-// Paints the planet in parallel workers, builds bridges between chapters, places the products, and runs the walking,
+// The Happy Product Map: everyday products and why each one won, walked by Dr. V, the product doctor.
+// Draws the map picture, builds bridges between the lands, places the products, and runs the walking,
 // field notes, journal, chart and story.
 (function () {
   const { regions, products, winTypes } = window.HPM;
-  const { productSVG } = window.HPM_DOODLES;
-  const ART = { src: 'img/island.png', w: 1536, h: 1024 }, SC = 1.75;   // the painted island, shown 1.75x its pixel size
-  const W = Math.round(ART.w * SC), H = Math.round(ART.h * SC), MS = 4, maskW = Math.ceil(W / MS);
-  const RC = regions.map((r) => [1, 3, 5].map((k) => parseInt(r.color.slice(k, k + 2), 16)));
+  const picture = (p, cls = '') => `<img class="${cls}" src="img/products/${p.id}.webp" width="288" height="288" alt="" draggable="false" decoding="async">`;
+  // img/map.webp is the finished picture; img/lands.png says which land each 4 px cell belongs to. Both come from tools/bake-map.html.
+  const W = 2688, H = 1792, MS = 4, maskW = Math.ceil(W / MS);
+  const DRV = new Image();   // Dr. V's frames
   const mask = new Uint8Array(maskW * Math.ceil(H / MS));
   const $ = (id) => document.getElementById(id);
   const small = () => innerWidth <= 700;
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  const rgb = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
   const regionIndex = Object.fromEntries(regions.map((r, i) => [r.id, i]));
 
   const world = $('world'), canvas = $('map'), ctx = canvas.getContext('2d');
@@ -25,84 +23,24 @@
   const found = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
   const save = () => localStorage.setItem(KEY, JSON.stringify([...found]));
 
-  // ---------- the painted map ----------
-  // The island is a hand-painted image. Its sea, rivers and lands are read from its colours, so walking, bridges
-  // and products fit the painting: blue = water; water between two different lands = a river; the rest of the
-  // water = sea. Each large dry area is one land, matched to the category whose `at` point is nearest.
-  const cands = regions.map(() => []), trees = [], waves = [], sparks = [], cent = regions.map(() => [0, 0, 0]);
-  function paint(onProgress) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onerror = () => { loading.textContent = 'The map image could not be loaded'; };
-      img.onload = () => {
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, W, H);
-        onProgress(0.5);
-        const mw = maskW, mh = Math.ceil(H / MS), N = mw * mh;
-        const oc = document.createElement('canvas'); oc.width = mw; oc.height = mh;
-        const o = oc.getContext('2d', { willReadFrequently: true }); o.imageSmoothingQuality = 'high';
-        o.drawImage(img, 0, 0, mw, mh);
-        const px = o.getImageData(0, 0, mw, mh).data;
-        const dry = new Uint8Array(N);
-        for (let i = 0; i < N; i++) { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2]; dry[i] = b - r > 45 && b >= g - 18 ? 0 : 1; }
-        { let r = 0, g = 0, b = 0, n = 0; for (let x = 0; x < mw; x += 4) for (const y of [1, mh - 2]) { const i = (y * mw + x) * 4; r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
-          document.documentElement.style.setProperty('--ocean', `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`); }   // the page continues the painted sea
-        // shrink the land a little so a sandbar at a river junction never joins two lands, find the separate lands, then grow them back
-        const E = 5, core = new Uint8Array(N);   // 5 cells: also closes the spots where the painter let a river fade out
-        for (let y = E; y < mh - E; y++) for (let x = E; x < mw - E; x++) {
-          let ok = dry[y * mw + x]; for (let dy = -E; ok && dy <= E; dy++) for (let dx = -E; dx <= E; dx++) if (!dry[(y + dy) * mw + x + dx]) { ok = 0; break; }
-          core[y * mw + x] = ok;
-        }
-        const lab = new Int16Array(N).fill(-1), comps = [];
-        for (let s = 0; s < N; s++) {
-          if (!core[s] || lab[s] >= 0) continue;
-          const id = comps.length, st = [s]; let n = 0, sx = 0, sy = 0; lab[s] = id;
-          while (st.length) {
-            const c = st.pop(), cx = c % mw, cy = (c / mw) | 0; n++; sx += cx; sy += cy;
-            for (const nb of [c - 1, c + 1, c - mw, c + mw]) if (nb >= 0 && nb < N && core[nb] && lab[nb] < 0) { lab[nb] = id; st.push(nb); }
-          }
-          comps.push({ n, fx: sx / n / mw, fy: sy / n / mh });
-        }
-        const big = Math.max(...comps.map((c) => c.n));
-        const keep = comps.map((c, i) => [c, i]).filter(([c]) => c.n > big * 0.12);   // islets stay scenery
-        // each land goes to the category whose place on the painting is nearest
-        const toReg = new Int16Array(comps.length).fill(-1), pairs = [];
-        keep.forEach(([c, ci]) => regions.forEach((r, ri) => pairs.push([Math.hypot(c.fx - r.at[0], c.fy - r.at[1]), ci, ri])));
-        pairs.sort((a, b) => a[0] - b[0]);
-        const usedR = new Set();
-        for (const [, ci, ri] of pairs) if (toReg[ci] < 0 && !usedR.has(ri)) { toReg[ci] = ri; usedR.add(ri); }
-        if (keep.length !== regions.length) console.warn(`the painting has ${keep.length} lands for ${regions.length} categories`);
-        let front = [];
-        for (let i = 0; i < N; i++) { lab[i] = lab[i] >= 0 ? toReg[lab[i]] : -1; if (lab[i] >= 0) front.push(i); }
-        for (let step = 0; step < E + 4; step++) {   // grow back over the shrunk edge
-          const next = [];
-          for (const c of front) for (const nb of [c - 1, c + 1, c - mw, c + mw]) if (nb >= 0 && nb < N && dry[nb] && lab[nb] < 0) { lab[nb] = lab[c]; next.push(nb); }
-          front = next;
-        }
-        // water with a different land on opposite sides close by is a river; the rest is sea
-        const D = 14, DIR = [[1, 0], [0, 1], [1, 1], [1, -1]];
-        const hit = (x, y, dx, dy) => { for (let k = 1; k <= D; k++) { const X = x + dx * k, Y = y + dy * k; if (X < 0 || Y < 0 || X >= mw || Y >= mh) return -1; const v = lab[Y * mw + X]; if (v >= 0) return v; } return -1; };
-        for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
-          const i = y * mw + x;
-          if (lab[i] >= 0) { mask[i] = lab[i] + 1; continue; }
-          let river = false;
-          for (const [dx, dy] of DIR) { const a = hit(x, y, dx, dy), b = hit(x, y, -dx, -dy); if (a >= 0 && b >= 0 && a !== b) { river = true; break; } }
-          mask[i] = river ? 255 : 0;
-        }
-        // spots where products can stand: inside a land, a little away from its edge
-        for (let y = 3; y < mh - 3; y++) for (let x = 3; x < mw - 3; x++) {
-          const v = lab[y * mw + x]; if (v < 0) continue;
-          const wx = x * MS + MS / 2, wy = y * MS + MS / 2;
-          cent[v][0] += wx; cent[v][1] += wy; cent[v][2]++;
-          if (x % 4 || y % 4) continue;
-          let inside = true; for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) if (lab[(y + dy) * mw + x + dx] !== v) inside = false;
-          if (inside) cands[v].push([wx, wy, v]);
-        }
-        onProgress(1);
-        resolve();
-      };
-      img.src = ART.src;
-    });
+  // ---------- the map picture and its land data ----------
+  const cands = regions.map(() => []), waves = [], sparks = [], cent = regions.map(() => [0, 0, 0]);
+  const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
+  async function paint() {
+    const [pic, lands] = await Promise.all([load('img/map.webp'), load('img/lands.png'), new Promise((z) => { DRV.onload = DRV.onerror = z; DRV.src = 'img/drv.webp'; })]);
+    ctx.drawImage(pic, 0, 0, W, H);
+    const mw = maskW, mh = Math.ceil(H / MS), oc = document.createElement('canvas'); oc.width = mw; oc.height = mh;
+    const o = oc.getContext('2d', { willReadFrequently: true }); o.drawImage(lands, 0, 0);
+    const px = o.getImageData(0, 0, mw, mh).data;
+    for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4];   // 0 = sea, 255 = river, otherwise the land's number
+    const land = (x, y) => { const v = mask[y * mw + x]; return v === 0 || v === 255 ? -1 : v - 1; };
+    for (let y = 3; y < mh - 3; y++) for (let x = 3; x < mw - 3; x++) {   // spots where products can stand: inside a land, a little away from its edge
+      const v = land(x, y); if (v < 0) continue;
+      const wx = x * MS + MS / 2, wy = y * MS + MS / 2;
+      cent[v][0] += wx; cent[v][1] += wy; cent[v][2]++;
+      if (x % 4 || y % 4) continue;
+      if (land(x + 3, y) === v && land(x - 3, y) === v && land(x, y + 3) === v && land(x, y - 3) === v) cands[v].push([wx, wy, v]);
+    }
   }
   // -1 = sea, -2 = river, otherwise the chapter index
   const regionAtPx = (x, y) => {
@@ -277,210 +215,109 @@
   }
   const reachable = (x, y) => reach[Math.min(gh - 1, (y / G) | 0) * gw + Math.min(gw - 1, (x / G) | 0)] === 1;
 
-  // ---------- labels, trail, products ----------
-  const pins = [], clear = [];
+  // ---------- labels and products ----------
+  const pins = [];
   let start = [W * 0.1, H * 0.4];
-  const PIN_PX = () => (small() ? 17 : 23), LABEL_PX = () => (small() ? 11 : 16), DRV_PX = () => (small() ? 36 : 44);   // small at the overview so the land breathes; they grow as you zoom in
+  // sizes at the overview, in step with the size of the island on this screen, so the spacing looks the same everywhere
+  const size = (perFit, lo, hi) => Math.max(lo, Math.min(hi, fit * perFit)), PIN_PX = () => size(102, 21, 64), LABEL_PX = () => size(31, 8.5, 20), DRV_PX = () => size(125, 38, 76);
   function placeThings() {
-    const R = rng(42), boxes = [];
-    const pinH = PIN_PX() / fit, pinW = pinH * 0.72, font = LABEL_PX() / fit;
-    const gap = (a, b) => { const gx = Math.max(a[0] - b[2], b[0] - a[2]), gy = Math.max(a[1] - b[3], b[1] - a[3]); return gx < 0 && gy < 0 ? Math.max(gx, gy) : Math.hypot(Math.max(gx, 0), Math.max(gy, 0)); };
-    const pinBox = (x, y) => [x - pinW / 2, y - pinH, x + pinW / 2, y + 4];
-    const addClear = (b) => clear.push({ x: (b[0] + b[2]) / 2, w: (b[2] - b[0]) / 2 + 6, y: b[3], h0: b[3] - b[1] + 8, h1: 10 });
-
-    // how deep inside its land each spot is (distance to the nearest coast or border)
+    const pinH = 104, font = 32, boxes = regions.map(() => []);
+    // how deep inside its land each spot is (distance to the nearest coast or river)
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
-    const depth = (x, y, ri) => { let d = 0; for (let r = 24; r <= 240; r += 24) { if (!DIRS.every(([dx, dy]) => regionAtPx(x + dx * r, y + dy * r) === ri)) break; d = r; } return d; };
-    let spots = cands.map((list, ri) => list.filter((q, i) => i % 2 === 0).map((q) => [q[0], q[1], depth(q[0], q[1], ri)]).filter((q) => q[2] >= 24));
-    regions.forEach((reg, ri) => {
-      const lab = document.createElement('div');
-      lab.className = 'rlabel';
-      const words = reg.name.split(" "), cut = reg.name.length > 10 && reg.name.includes(" ") ? Math.ceil(words.length / 2) : words.length;
-      const lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")].filter(Boolean);
-      lab.innerHTML = `<small>${String(ri + 1).padStart(2, "0")}</small>${lines.map(esc).join("<br>")}`;
-      // the label sits at the deepest point near the middle of its land, well away from borders
-      const L = spots[ri].reduce((b, q) => { const s = q[2] - 0.35 * Math.hypot(q[0] - reg._c[0], q[1] - reg._c[1]); return s > b[2] ? [q[0], q[1], s] : b; }, [reg._c[0], reg._c[1], -1e9]);
-      lab.style.left = L[0] + 'px'; lab.style.top = L[1] + 'px';
-      world.appendChild(lab);
-      const hw = Math.max(...lines.map((l) => l.length)) * font * 0.6 + font * 0.8, extra = (lines.length - 1) * font * 1.1;
-      const b = [L[0] - hw - font * 0.4, L[1] - font * 1.3 - extra / 2, L[0] + hw + font * 0.4, L[1] + font * 1.0 + extra / 2];
-      boxes.push(b); addClear(b);
-    });
-    for (const b of bridges) { const bb = [Math.min(b.ax, b.ax + b.ux * b.len) - 14, Math.min(b.ay, b.ay + b.uy * b.len) - 14, Math.max(b.ax, b.ax + b.ux * b.len) + 14, Math.max(b.ay, b.ay + b.uy * b.len) + 14]; boxes.push(bb); addClear(bb); }
-
-
-    // Dr. V starts at the far west of chapter 1: the start of the map
+    const depth = (x, y, ri) => { let d = 0; for (let r = 16; r <= 240; r += 16) { if (!DIRS.every(([dx, dy]) => regionAtPx(x + dx * r, y + dy * r) === ri)) break; d = r; } return d; };
+    let spots = cands.map((list, ri) => list.map((q) => [q[0], q[1], depth(q[0], q[1], ri)]).filter((q) => q[2] >= 16));
+    // Dr. V starts at the far west of the first land: the start of the day
     const west = spots[0].filter((q) => q[2] >= 48);
     if (west.length) start = west.reduce((b, q) => (q[0] < b[0] ? q : b)).slice(0, 2);
     flood(start[0], start[1]);
     spots = spots.map((list) => list.filter((q) => reachable(q[0], q[1])));
-    const sb = [start[0] - pinW, start[1] - pinH * 1.5, start[0] + pinW, start[1] + 6];
-    boxes.push(sb); addClear(sb);
+    regions.forEach((reg, ri) => {
+      const lab = document.createElement('div');
+      lab.className = 'rlabel';
+      const words = reg.name.split(' '), cut = words.length > 2 ? Math.ceil(words.length / 2) : words.length;
+      const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
+      lab.innerHTML = `<small>${ri + 1}</small>${lines.map(esc).join('<br>')}`;
+      const L = spots[ri].reduce((b, q) => { const s = q[2] - 0.35 * Math.hypot(q[0] - reg._c[0], q[1] - reg._c[1]); return s > b[2] ? [q[0], q[1], s] : b; }, [reg._c[0], reg._c[1], -1e9]);
+      lab.style.left = L[0] + 'px'; lab.style.top = L[1] + 'px';
+      world.appendChild(lab);
+      const hw = Math.max(...lines.map((l) => l.length)) * font * 0.41, hh = font * (lines.length * 0.6 + 0.8);
+      boxes[ri].push([L[0] - hw, L[1] - hh, L[0] + hw, L[1] + hh]);
+    });
+    for (const b of bridges) for (const ri of [b.from, b.to]) boxes[ri].push([Math.min(b.ax, b.ax + b.ux * b.len), Math.min(b.ay, b.ay + b.uy * b.len), Math.max(b.ax, b.ax + b.ux * b.len), Math.max(b.ay, b.ay + b.uy * b.len)]);
+    boxes[0].push([start[0] - pinH * 0.25, start[1] - pinH * 1.2, start[0] + pinH * 0.25, start[1]]);
 
-    // the dotted trail is no longer drawn, so it no longer reserves space that products could use
-    const stops = [start, ...bridges.map((b) => [b.mx, b.my]), regions[regions.length - 1]._c];
-    trail = [];
-    for (let k = 0; k < 0; k++) {
-      const p = findPath(stops[k][0], stops[k][1], stops[k + 1][0], stops[k + 1][1]); if (!p) continue;
-      let from = stops[k];
-      for (const q of p) { trail.push([from, q]); from = q; }
-    }
-    for (const [a, b] of trail) {
-      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 30);
-      for (let s = 0; s <= n; s++) { const x = a[0] + (b[0] - a[0]) * s / n, y = a[1] + (b[1] - a[1]) * s / n, tb = [x - 6, y - 6, x + 6, y + 6]; boxes.push(tb); clear.push({ x, w: 8, y: y + 6, h0: 16, h1: 8 }); }
-    }
-
-    // each product: far enough from everything else, then as deep inside its land as possible
-    const SPACE = pinH * 1.4;
-    // the morning starts where Dr. V does: toothpaste, face wash and brush stand right by him, the rest of the bathroom shelf around them
-    const FIRST = ["colgate", "facewash", "toothbrush"];
-    const order = [...FIRST.map((id) => products.find((p) => p.id === id)).filter(Boolean), ...products.filter((p) => !FIRST.includes(p.id))];
-    order.forEach((p) => {
-      const ri = regionIndex[p.region];
-      const list = spots[ri].length ? spots[ri] : cands[ri].map((q) => [q[0], q[1], 0]); if (!list.length) return;
-      let best = list[0], bestScore = -1e9;
-      for (const q of list) {
-        const pb = pinBox(q[0], q[1]);
-        let md = SPACE;
-        for (const b of boxes) { md = Math.min(md, gap(pb, b)); if (md * 3 + 200 < bestScore) break; }
-        const near = FIRST.includes(p.id) ? -1.6 * Math.hypot(q[0] - start[0], q[1] - start[1]) : 0;
-        const score = md * 3 + (near ? Math.min(q[2], 30) + near : Math.min(q[2], 200));
-        if (score > bestScore) { bestScore = score; best = q; }
-      }
-      const x = best[0] + (R() - 0.5) * 2, y = best[1];
-      const pb = pinBox(x, y); boxes.push(pb); addClear(pb);
-      const b = document.createElement('button');
-      b.className = 'pin' + (found.has(p.id) ? ' seen' : '');
-      b.dataset.win = p.win;
-      b.setAttribute('aria-label', p.name);
-      b.style.left = x + 'px'; b.style.top = y + 'px';
-      b.innerHTML = productSVG(p) + `<span class="tag">${esc(p.name)}</span>`;
-      const pin = { p, el: b, x, y, ri };
-      b.addEventListener('click', (e) => { e.stopPropagation(); goTo(pin); });
-      world.appendChild(b);
-      pins.push(pin);
+    // Products share the whole land evenly: each one looks for the spot furthest from its neighbours, the label, the bridges
+    // and the shore, and they keep trading places until nothing improves. Toothpaste, face wash and brush stay near the start.
+    const FIRST = ['colgate', 'facewash', 'toothbrush'];
+    const boxGap = (q, b) => { const l = q[0] - pinH * 0.45, r = q[0] + pinH * 0.45, t = q[1] - pinH, m = q[1] + 6; return Math.max(b[0] - r, l - b[2], b[1] - m, t - b[3]); };
+    regions.forEach((reg, ri) => {
+      const list = (spots[ri].length ? spots[ri] : cands[ri].map((q) => [q[0], q[1], 0])).map((q) => {
+        const shore = Math.min(q[2], ...[[-0.4, -0.5], [0.4, -0.5], [0, -1]].map(([dx, dy]) => (regionAtPx(q[0] + dx * pinH, q[1] + dy * pinH) === ri ? 240 : 8)));   // the whole picture stays on its own land
+        return { x: q[0], y: q[1], own: Math.min(shore * 1.5 + pinH * 0.1, ...boxes[ri].map((b) => boxGap(q, b) * 1.6 + pinH * 0.95)) };
+      });
+      const here = products.filter((p) => p.region === reg.id).sort((a, b) => (FIRST.indexOf(b.id) >= 0) - (FIRST.indexOf(a.id) >= 0)), at = [];
+      const best = (k) => {
+        const near = FIRST.includes(here[k].id); let top = null, ts = -1e9;
+        for (const q of list) {
+          let nd = pinH * 4;
+          for (let j = 0; j < at.length; j++) if (j !== k && at[j]) nd = Math.min(nd, Math.hypot(at[j].x - q.x, (at[j].y - q.y) * 1.1));
+          let s = Math.min(q.own, nd) + 0.35 * nd;
+          if (near) s = Math.min(nd, pinH * 1.15) + 0.2 * q.own - 0.5 * Math.max(0, Math.hypot(q.x - start[0], q.y - start[1]) - pinH);
+          if (s > ts) { ts = s; top = q; }
+        }
+        return top;
+      };
+      here.forEach((_, k) => { at[k] = best(k); });
+      for (let pass = 0; pass < 12; pass++) here.forEach((_, k) => { at[k] = best(k) || at[k]; });
+      here.forEach((p, k) => {
+        const { x, y } = at[k], b = document.createElement('button');
+        b.className = 'pin' + (found.has(p.id) ? ' seen' : '');
+        b.dataset.win = p.win;
+        b.setAttribute('aria-label', p.name);
+        b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.zIndex = y | 0;   // nearer things stand in front
+        b.innerHTML = picture(p) + `<span class="tag">${esc(p.name)}</span>`;
+        const pin = { p, el: b, x, y, ri };
+        b.addEventListener('click', (e) => { e.stopPropagation(); goTo(pin); });
+        world.appendChild(b);
+        pins.push(pin);
+      });
     });
   }
-  let trail = [];
-  function drawTrail() {
-    ctx.save();
-    ctx.setLineDash([2, 9]); ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(30,25,20,.35)'; ctx.lineWidth = 5.5;
-    ctx.beginPath(); for (const [a, b] of trail) { ctx.moveTo(a[0], a[1] + 1); ctx.lineTo(b[0], b[1] + 1); } ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3.5;
-    ctx.beginPath(); for (const [a, b] of trail) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); } ctx.stroke();
-    ctx.restore();
-  }
 
-  // ---------- trees, and the buildings that give each chapter its atmosphere ----------
-  function drawTree(x, y, s, ri, e) {
-    const b = RC[ri], dark = mix(b, [28, 70, 52], 0.62), lit = mix(b, [70, 130, 78], 0.4);
-    ctx.fillStyle = 'rgba(20,30,40,.18)';
-    ctx.beginPath(); ctx.ellipse(x + s * 0.7, y + 1, s * 1.1, s * 0.35, 0, 0, 7); ctx.fill();
-    for (let t = 0; t < 3; t++) {
-      const ty = y - t * s * 0.75, w = s * (1 - t * 0.22);
-      ctx.fillStyle = rgb(dark); ctx.beginPath(); ctx.moveTo(x, ty - s * 1.25); ctx.lineTo(x + w, ty); ctx.lineTo(x - w, ty); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = rgb(lit); ctx.beginPath(); ctx.moveTo(x, ty - s * 1.25); ctx.lineTo(x - w * 0.15, ty); ctx.lineTo(x - w, ty); ctx.closePath(); ctx.fill();
-    }
-  }
-  function drawBuilding(kind, x, y, R) {
-    ctx.save(); ctx.lineWidth = 1.2; ctx.strokeStyle = '#2b2a33';
-    ctx.fillStyle = 'rgba(20,30,40,.2)'; ctx.beginPath(); ctx.ellipse(x + 4, y + 1, 13, 3.5, 0, 0, 7); ctx.fill();
-    if (kind === 'village') {            // mud hut with a thatched roof
-      ctx.fillStyle = '#d9b382'; ctx.fillRect(x - 9, y - 11, 18, 11); ctx.strokeRect(x - 9, y - 11, 18, 11);
-      ctx.fillStyle = '#5a4030'; ctx.fillRect(x - 2, y - 7, 4, 7);
-      ctx.fillStyle = '#b5894b'; ctx.beginPath(); ctx.moveTo(x - 12, y - 10); ctx.lineTo(x, y - 22); ctx.lineTo(x + 12, y - 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#8a6532'; ctx.beginPath(); ctx.moveTo(x - 6, y - 12); ctx.lineTo(x - 1, y - 19); ctx.moveTo(x + 6, y - 12); ctx.lineTo(x + 1, y - 19); ctx.stroke();
-    } else if (kind === 'town') {        // small house with a tiled roof
-      ctx.fillStyle = '#f3e6cc'; ctx.fillRect(x - 9, y - 13, 18, 13); ctx.strokeRect(x - 9, y - 13, 18, 13);
-      ctx.fillStyle = '#7fb3d5'; ctx.fillRect(x - 6, y - 9, 4, 4); ctx.fillRect(x + 2, y - 9, 4, 4);
-      ctx.fillStyle = '#c8553d'; ctx.beginPath(); ctx.moveTo(x - 11, y - 12); ctx.lineTo(x, y - 21); ctx.lineTo(x + 11, y - 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-    } else {                             // city block with windows
-      const h = 22 + Math.floor(R() * 16), w = 14;
-      ctx.fillStyle = R() < 0.5 ? '#dfe4ea' : '#c9d3df'; ctx.fillRect(x - w / 2, y - h, w, h); ctx.strokeRect(x - w / 2, y - h, w, h);
-      ctx.fillStyle = '#7fa8d6';
-      for (let wy = y - h + 4; wy < y - 4; wy += 5) for (let wx = x - w / 2 + 3; wx < x + w / 2 - 2; wx += 4) ctx.fillRect(wx, wy, 2, 2.5);
-      ctx.fillStyle = '#2b2a33'; ctx.fillRect(x - w / 2, y - h - 2, w, 2);
-    }
-    ctx.restore();
-  }
-  function drawLand() {
-    const R = rng(7), taken = new Set();
-    for (const [x0, y0, ri, e] of trees) {
-      if (clear.some((c) => Math.abs(x0 - c.x) < c.w && y0 - c.y < c.h1 && c.y - y0 < c.h0)) continue;
-      const deco = regions[ri].deco, cell = ((x0 / 70) | 0) + "," + ((y0 / 56) | 0);
-      if (deco && R() < 0.07 && !taken.has(cell) && regionAtPx(x0 - 14, y0) === ri && regionAtPx(x0 + 14, y0) === ri) {
-        taken.add(cell); drawBuilding(deco, x0, y0, R); continue;
-      }
-      if (taken.has(cell)) continue;
-      drawTree(x0 + (R() - 0.5) * 5, y0 + (R() - 0.5) * 5, 3 + R() * 2.6 + (0.5 - e) * 3, ri, e);
-    }
-  }
-
-  // ---------- living layer: waves, glints, clouds ----------
+  // ---------- living layer: glints on the water, gulls, cloud shadows ----------
   function initFx() {
-    const fx = $('fx'), FS = 0.5, f = fx.getContext('2d');
+    const fx = $('fx'), FS = 0.4, f = fx.getContext('2d'), R = rng(5);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     fx.width = W * FS; fx.height = H * FS;
-    const R = rng(5), pick = (list, n) => { const out = []; for (let i = 0; i < n && list.length; i++) out.push(list[Math.floor(R() * list.length)]); return out; };
-    // the living layer reads the painting's own water: wave marks out at sea, glints running down the rivers
-    for (let y = 40; y < H - 40; y += 23) for (let x = 40; x < W - 40; x += 23) {
-      const r = regionAtPx(x, y);
-      if (r === -1 && [[90, 0], [-90, 0], [0, 90], [0, -90]].every(([dx, dy]) => regionAtPx(x + dx, y + dy) === -1)) waves.push([x, y]);
-      else if (r === -2) sparks.push([x, y]);
+    for (let i = 0; i < 5; i++) {   // clouds are plain elements moved by the graphics card, so they cost nothing per frame
+      const c = document.createElement('i'), s = 420 + R() * 300; c.className = 'cloud';
+      c.style.cssText = `width:${s}px;height:${s * 0.6}px;top:${H * (0.05 + 0.18 * i)}px;animation-duration:${200 + R() * 160}s;animation-delay:${-R() * 300}s`;
+      world.appendChild(c);
     }
-    // sparse hand-drawn wave marks, spaced apart so the sea stays calm
-    const wv = []; for (const q of pick(waves, 1400)) { if (wv.length >= 70) break; if (wv.every((o) => Math.hypot(o.x - q[0], o.y - q[1]) > 190)) wv.push({ x: q[0], y: q[1], p: R() * 6.28, s: 0.4 + R() * 0.5, w: 9 + R() * 5 }); }
-    const sp = pick(sparks, 150).map(([x, y]) => ({ x, y, p: R() * 6.28, s: 0.5 + R() }));
-    const clouds = Array.from({ length: 4 }, () => ({ x: R() * W, y: H * (0.12 + 0.76 * R()), r: 110 + R() * 80, v: 5 + R() * 5 }));   // slow cloud shadows drifting over the island
-    const birds = Array.from({ length: 3 }, (_, i) => ({ x: R() * W, y: H * (0.15 + 0.7 * R()), v: 22 + R() * 14, n: 3 + Math.floor(R() * 3), p: R() * 6.28, d: i % 2 ? -1 : 1 }));   // gulls gliding across
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (let y = 60; y < H - 60; y += 23) for (let x = 60; x < W - 60; x += 23) if (regionAtPx(x, y) < 0) sparks.push([x, y]);
+    const sp = Array.from({ length: 110 }, () => { const [x, y] = sparks[Math.floor(R() * sparks.length)]; return { x: x + R() * 20, y: y + R() * 20, p: R() * 6.28, s: 0.5 + R() }; });
+    const birds = Array.from({ length: 3 }, (_, i) => ({ x: R() * W, y: H * (0.15 + 0.7 * R()), v: 22 + R() * 14, n: 3 + Math.floor(R() * 3), p: R() * 6.28, d: i % 2 ? -1 : 1 }));
     let last = 0;
-    const blobs = (c) => [[0, 0, 1], [c.r * 0.7, 10, 0.75], [-c.r * 0.65, 14, 0.7]];
-    function frame(ms) {
-      if (!reduce) requestAnimationFrame(frame);
-      if (ms - last < 33 || document.hidden) return;
+    (function frame(ms) {
+      requestAnimationFrame(frame);
+      if (ms - last < 48 || document.hidden) return;
       last = ms;
       const t = ms / 1000;
-      f.setTransform(FS, 0, 0, FS, 0, 0);
-      f.clearRect(0, 0, W, H);
-      f.lineCap = 'round';
-      for (const w of wv) {
-        const a = 0.7 + 0.3 * Math.max(0, Math.sin(t * w.s + w.p));   // a three-hump wave mark that drifts and breathes a little
-        const dx = Math.sin(t * 0.25 + w.p) * 4, h = 6 * a, x0 = w.x + dx - w.w * 1.5;
-        f.strokeStyle = `rgba(255,255,255,${0.55 * a})`; f.lineWidth = 2.2;
-        f.beginPath(); f.moveTo(x0, w.y);
-        for (let k = 0; k < 3; k++) f.quadraticCurveTo(x0 + w.w * (k + 0.5), w.y - h * (k === 1 ? 1.15 : 1), x0 + w.w * (k + 1), w.y);
-        f.stroke();
-      }
+      f.setTransform(FS, 0, 0, FS, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = 'round'; f.strokeStyle = '#fff'; f.lineWidth = 2;
       for (const s of sp) {
-        const a = Math.pow(Math.max(0, Math.sin(t * s.s * 1.6 + s.p)), 6); if (a < 0.05) continue;
-        f.fillStyle = `rgba(255,255,255,${a})`; f.beginPath(); f.arc(s.x, s.y, 2.2 + a * 1.5, 0, 7); f.fill();
+        const a = Math.pow(Math.max(0, Math.sin(t * s.s * 1.3 + s.p)), 5); if (a < 0.05) continue;
+        f.globalAlpha = a * 0.7; f.beginPath(); f.moveTo(s.x - 5 * a, s.y); f.lineTo(s.x + 5 * a, s.y); f.stroke();
       }
-      for (const c of clouds) {
-        const x = ((c.x + t * c.v) % (W + 400)) - 200;
-        for (const [ox, oy, rr] of blobs(c)) {
-          const sx = x + ox + 45, sy = c.y + oy + 60, R2 = c.r * rr;
-          const g = f.createRadialGradient(sx, sy, 0, sx, sy, R2);
-          g.addColorStop(0, 'rgba(20,35,55,.16)'); g.addColorStop(1, 'rgba(20,35,55,0)');
-          f.fillStyle = g; f.beginPath(); f.arc(sx, sy, R2, 0, 7); f.fill();
-        }
-        for (const [ox, oy, rr] of blobs(c)) {
-          const cx = x + ox, cy = c.y + oy, R2 = c.r * rr;
-          const g = f.createRadialGradient(cx, cy - R2 * 0.2, 0, cx, cy, R2);
-          g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.6, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-          f.fillStyle = g; f.beginPath(); f.arc(cx, cy, R2, 0, 7); f.fill();
-        }
-      }
-      for (const b of birds) {   // a few gulls, wings beating slowly, gliding across the island
+      f.globalAlpha = 0.85; f.lineWidth = 2.4;
+      for (const b of birds) {
         const span = W + 600, x = b.d > 0 ? ((b.x + t * b.v) % span) - 300 : span - 300 - ((b.x + t * b.v) % span), y = b.y + Math.sin(t * 0.3 + b.p) * 30;
-        f.strokeStyle = 'rgba(32,34,40,.75)'; f.lineWidth = 2.2;
         for (let k = 0; k < b.n; k++) {
           const bx = x - b.d * k * 26, by = y + (k % 2 ? 1 : -1) * k * 9, fl = Math.sin(t * 5 + b.p + k * 1.3), s = 9;
           f.beginPath(); f.moveTo(bx - s, by - fl * 4); f.quadraticCurveTo(bx - s * 0.4, by - 5 - fl * 3, bx, by); f.quadraticCurveTo(bx + s * 0.4, by - 5 - fl * 3, bx + s, by - fl * 4); f.stroke();
         }
       }
-    }
-    requestAnimationFrame(frame);
+      f.globalAlpha = 1;
+    })(0);
   }
 
   // ---------- camera ----------
@@ -490,21 +327,24 @@
     if (e.sourceEvent && e.sourceEvent.type !== 'wheel') follow = false;   // the person is looking around
     apply(e.transform);
   });
+  let lastK = 0, vs = 1;
   function apply(t) {
     cur = t;
     world.style.transform = `translate(${t.x}px,${t.y}px) scale(${t.k})`;
-    const z = t.k / fit;   // products, Dr. V and labels keep a steady on-screen size and grow only gently as you zoom in
-    world.style.setProperty('--ps', (PIN_PX() / 84) * Math.pow(z, 0.9) / t.k);
-    world.style.setProperty('--vs', (DRV_PX() / 80) * Math.pow(z, 0.75) / t.k);
-    world.style.setProperty('--ls', (LABEL_PX() / 30) * Math.pow(z, 0.3) / t.k);
-    document.body.classList.toggle('zoomed', z > 1.25);   // zoomed in: the header shrinks and the chart steps aside, so the map is what you see
+    if (t.k === lastK) return;   // only moving: sizes stay, so 100 products need no restyling
+    lastK = t.k;
+    const z = t.k / fit;   // products, Dr. V and labels grow only gently as you zoom in
+    world.style.setProperty("--ps", (PIN_PX() / 84) * Math.pow(z, 0.85) / t.k);
+    world.style.setProperty("--vs", (vs = (DRV_PX() / 80) * Math.pow(z, 0.75) / t.k));
+    world.style.setProperty("--ls", (LABEL_PX() / 30) * Math.pow(z, 0.35) / t.k);
+    document.body.classList.toggle("zoomed", z > 1.25);   // zoomed in: the header shrinks and the chart steps aside
   }
   // space kept clear on the left for the chart, so it sits on the water and never on the island
   const reserve = () => { const c = $('chart'); return !small() && c && !c.classList.contains('min') ? c.offsetWidth + 20 : 0; };
   // space kept clear at the top for the title, buttons and hint, so none of it lies on the island
   let TOP = null;   // measured with the full header showing, so zooming in (which shrinks it) never moves the overview
   const topRes = () => { if (TOP !== null && document.body.classList.contains('zoomed')) return TOP; let b = $('hud').getBoundingClientRect().bottom; const h = $('hint'); if (h && h.offsetParent !== null) b = Math.max(b, h.getBoundingClientRect().bottom); return (TOP = b + 14); };
-  let BB = null;   // the island's bounding box, known once the planet is painted
+  let BB = null;   // the island's bounding box, known once the map is read
   const area = () => { const l = reserve(), t = topRes(), r = small() ? 8 : 86; return [l, t, innerWidth - l - r, innerHeight - t - 14]; };
   function measure() {
     const bb = BB || [0, 0, W, H], [, , aw, ah] = area();
@@ -532,56 +372,15 @@
   };
   measure();
   d3.select(vp).call(zoom).on('dblclick.zoom', null).call(zoom.transform, overview());
-  addEventListener('resize', () => { measure(); apply(cur); });
+  addEventListener('resize', () => { measure(); lastK = 0; apply(cur); });
   const zt = (ms = 450) => d3.select(vp).transition().duration(ms);
   $('zin').onclick = () => zt().call(zoom.scaleBy, 1.6);
   $('zout').onclick = () => zt().call(zoom.scaleBy, 1 / 1.6);
   if ($('zreset')) $('zreset').onclick = () => { follow = false; zt(700).call(zoom.transform, overview()); };
 
-  // ---------- Dr. V: a pixel-art figure drawn frame by frame, so his legs and arms really swing ----------
-  const SW_ = 18, SH_ = 40;
-  const PAL = { hair: '#1b1714', skin: '#a86b45', skinD: '#8a5536', coat: '#f3f1ea', coatD: '#cfc9bb', shirt: '#5b8fd6', legF: '#34405a', legB: '#232b3d', shoe: '#141414', steth: '#59606c', glass: '#1b1b1b' };
-  function drawDrV(c, phase) {
-    c.clearRect(0, 0, SW_, SH_);
-    const P = (x, y, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), 1, 1); };
-    const seg = (x0, y0, x1, y1, w, col) => {
-      const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2) + 1;
-      c.fillStyle = col;
-      for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; c.fillRect(Math.round(x - (w - 1) / 2), Math.round(y - (w - 1) / 2), w, w); }
-    };
-    const walking = phase != null, ph = phase || 0;
-    const bob = walking && Math.abs(Math.sin(ph)) < 0.5 ? -1 : 0;
-    const leg = (p, col) => {
-      const th = walking ? 0.5 * Math.sin(p) : 0, bend = walking ? 0.9 * Math.max(0, Math.cos(p)) : 0;
-      const hx = 9, hy = 24 + bob, kx = hx + 7 * Math.sin(th), ky = hy + 7 * Math.cos(th);
-      const ax = kx + 8 * Math.sin(th - bend), ay = Math.min(38, ky + 8 * Math.cos(th - bend));
-      seg(hx, hy, kx, ky, 3, col); seg(kx, ky, ax, ay, 3, col); seg(ax, ay + 0.5, ax + 3, ay + 0.5, 2, PAL.shoe);
-    };
-    const arm = (p, sleeve, hand) => {
-      const a = walking ? -0.45 * Math.sin(p) : 0.05;
-      const sx = 9, sy = 12 + bob, ex = sx + 6 * Math.sin(a), ey = sy + 6 * Math.cos(a);
-      const hx = ex + 6 * Math.sin(a + 0.35), hy = ey + 6 * Math.cos(a + 0.35);
-      seg(sx, sy, ex, ey, 3, sleeve); seg(ex, ey, hx, hy, 2, sleeve); seg(hx, hy, hx, hy, 2, hand);
-    };
-    arm(ph + Math.PI, PAL.coatD, PAL.skinD);           // far arm
-    leg(ph + Math.PI, PAL.legB);                         // far leg
-    for (let y = 10 + bob; y <= 26 + bob; y++) {         // lab coat, a little wider at the hem
-      const flare = y > 22 + bob ? 1 : 0;
-      for (let x = 6 - flare; x <= 12 + flare; x++) P(x, y, x <= 6 ? PAL.coatD : PAL.coat);
-    }
-    for (let y = 10 + bob; y <= 15 + bob; y++) P(12, y, PAL.shirt);   // blue shirt at the open front
-    P(11, 15 + bob, PAL.steth); P(11, 16 + bob, PAL.steth); P(12, 17 + bob, '#aab3bd');
-    leg(ph, PAL.legF);                                   // near leg
-    for (let y = 2 + bob; y <= 9 + bob; y++) for (let x = 7; x <= 12; x++) P(x, y, PAL.skin);   // head
-    for (let x = 7; x <= 12; x++) { P(x, 1 + bob, PAL.hair); P(x, 2 + bob, PAL.hair); }
-    for (let y = 3 + bob; y <= 6 + bob; y++) P(7, y, PAL.hair);
-    P(8, 3 + bob, PAL.hair);
-    P(13, 6 + bob, PAL.skin);                             // nose
-    P(11, 5 + bob, PAL.glass); P(12, 5 + bob, PAL.glass); P(10, 5 + bob, PAL.glass);  // glasses
-    P(9, 6 + bob, PAL.skinD);                             // ear
-    P(11, 8 + bob, PAL.skinD);                            // mouth
-    arm(ph, PAL.coat, PAL.skin);                          // near arm
-  }
+  // ---------- Dr. V: 13 rendered frames (standing, then 12 steps of a walk), so his legs and arms really swing ----------
+  const SW_ = 162, SH_ = 360;
+  const drawDrV = (c, f) => { c.clearRect(0, 0, SW_, SH_); if (DRV.naturalWidth) c.drawImage(DRV, (f == null ? 0 : f + 1) * SW_, 0, SW_, SH_, 0, 0, SW_, SH_); };
   const V = { x: 0, y: 0, path: null, pin: null, region: -1, el: null, cv: null, speed: 0, phase: 0, frame: -1 };
   const keys = new Set();
   let playing = false;
@@ -593,7 +392,7 @@
     V.x = start[0]; V.y = start[1];
     moveEl();
   }
-  function moveEl() { V.el.style.left = V.x + 'px'; V.el.style.top = V.y + 'px'; }
+  function moveEl() { V.el.style.left = V.x + 'px'; V.el.style.top = V.y + 'px'; V.el.style.zIndex = (V.y | 0) + 1; }
   const target = $('target');
 
   addEventListener('keydown', (e) => {
@@ -627,7 +426,8 @@
     if (!playing) return;
     follow = true;
     if (Math.hypot(pin.x - V.x, pin.y - V.y) < 50) { visit(pin); openCard(pin); return; }
-    walkTo(pin.x - 22, pin.y + 4, pin);
+    const side = [-44, 44, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0;   // stand beside it, not on top of it
+    walkTo(pin.x + side, pin.y + 4, pin);
   }
 
   // arrow keys into a river: find the nearest bridge in that direction and walk Dr. V across it
@@ -689,10 +489,10 @@
       if (Math.abs(ux) > 0.15) V.el.classList.toggle('left', ux < 0);
     }
     if (moved > 0) {
-      const strideWorld = Math.max(10, parseFloat(getComputedStyle(world).getPropertyValue('--vs')) * 80 * 0.55);
+      const strideWorld = Math.max(10, vs * 80 * 0.42);
       V.phase = (V.phase + moved / strideWorld * Math.PI) % (Math.PI * 2);
       const f = Math.round(V.phase / (Math.PI * 2) * 12) % 12;
-      if (f !== V.frame) { V.frame = f; drawDrV(V.cv.getContext('2d'), f / 12 * Math.PI * 2); }
+      if (f !== V.frame) { V.frame = f; drawDrV(V.cv.getContext('2d'), f); }
       moveEl();
       // near a product: light up its name under it; the field notes open only when the person clicks
       let near = null, nd = 70;
@@ -722,7 +522,7 @@
     el.classList.add('seen');
     toast(`Field notes added: ${esc(p.name)} · ${found.size}/${products.length} visited`);
     updateCount(); updateChart();
-    if (found.size === products.length) setTimeout(() => story(['That’s every land on the planet, from the bathroom shelf to the open road. The products that last solve a real need, earn trust, and give people a story to pass on.'], null, 'End of the journey'), 900);
+    if (found.size === products.length) setTimeout(() => story(['That’s every land on the map, from the bathroom shelf to the open road. The products that last solve a real need, earn trust, and give people a story to pass on.'], null, 'End of the journey'), 900);
   }
   function updateCount() { $('count').textContent = found.size; $('total').textContent = products.length; if ($('journal').classList.contains('open')) renderJournal(); }
   let toastT;
@@ -803,7 +603,7 @@
     card.innerHTML = `
       <button class="x" aria-label="Close">×</button>
       <span class="region"><i style="background:${reg.color}"></i>${esc(reg.name)}</span>
-      <div class="hero">${productSVG(p)}<h2>${esc(p.name)}</h2></div>
+      <div class="hero">${picture(p)}<h2>${esc(p.name)}</h2></div>
       <p class="by">${esc(p.brand)} · ${when}</p>
       <p class="one">${esc(p.one)}</p>
       <p class="wintag">Why it won: <b>${esc(p.win)}</b> · ${esc(winTypes[p.win])}</p>
@@ -845,7 +645,7 @@
       }).join('')}
       <div class="about">
         <h3>About this research</h3>
-        <p>The planet is split into ten lands, one for each product category: bath, grooming, clothes, footwear, food, home, stationery, screens, sports and the road. They are laid out in the order of an ordinary day. Each card shows what made the product win and the marketing that kept it on shelves.</p>
+        <p>The map is split into eleven lands, one for each kind of product, from the bathroom shelf to the open road. They are laid out in the order of an ordinary day. Each card shows what made the product win and the marketing that kept it on shelves.</p>
         <p>Each product is tagged with the one main reason it won: Trust, Ease, Design, Community, Innovation or Reach. The chart on the water places every product by need versus want and by how often it is used. Those positions are first-pass judgements, not measured data.</p>
         <p>Figures come from public sources such as company reports and Wikipedia, and are being checked one by one. Where a company does not publish a number, the card says so.</p>
         <p><b>Vinayak’s notes:</b> personal learnings are coming in the next chapter of this project.</p>
@@ -896,13 +696,13 @@
 
   // ---------- start ----------
   const startBtn = $('start'), loading = $('loading'), t0 = performance.now();
-  paint((f) => { loading.textContent = `Unrolling the map… ${Math.round(f * 100)}%`; }).then(() => {
+  paint().then(() => {
     regions.forEach((reg, ri) => { const c = cent[ri]; reg._c = c[2] ? [c[0] / c[2], c[1] / c[2]] : [W / 2, H / 2]; });
     { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) if (regionAtPx(x, y) !== -1) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       if (x1 > x0) { BB = [x0 - 24, y0 - 30, x1 + 24, y1 + 16]; measure(); d3.select(vp).call(zoom.transform, overview()); } }   // frame the island itself, not the whole sea
     // a clean atlas: land, water, bridges and products only
     buildBridges(); placeThings(); drawBridges(); initFx(); placeDrV(); buildChart(); updateChart();
-    console.info(`planet ready in ${Math.round(performance.now() - t0)} ms, ${bridges.length} bridges`);
+    console.info(`map ready in ${Math.round(performance.now() - t0)} ms, ${bridges.length} bridges`);
     loading.textContent = found.size ? 'Continue the journey →' : 'Start the journey →';
     startBtn.disabled = false;
     startBtn.onclick = begin;
