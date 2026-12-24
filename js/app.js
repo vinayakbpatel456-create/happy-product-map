@@ -517,7 +517,19 @@
     const left = $('journal').classList.contains('open') ? 430 : reserve(), right = $('card').classList.contains('open') ? 440 : 0;
     return [left + (innerWidth - left - right) / 2, innerHeight * 0.55];
   }
-  const onScreenAt = (x, y, k) => { const [fx, fy] = focusPoint(); return d3.zoomIdentity.translate(fx - x * k, fy - y * k).scale(k); };
+  // the part of the screen not covered by the journal, chart, card or header: [left, right, top, bottom]
+  function openArea() {
+    const cardOpen = $('card').classList.contains('open');
+    if (small()) return [0, innerWidth, 110, cardOpen ? innerHeight * 0.3 : innerHeight - 40];
+    return [$('journal').classList.contains('open') ? 430 : reserve(), innerWidth - (cardOpen ? 440 : 0), 80, innerHeight - 60];
+  }
+  // centre on a spot, but stop at the island's edge so the screen is never half empty sea
+  const onScreenAt = (x, y, k) => {
+    const [fx, fy] = focusPoint(), [l, r, t, b] = openArea(), bb = BB || [0, 0, W, H], pad = 28;
+    const keep = (want, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, want)));
+    const tx = keep(fx - x * k, r - pad - bb[2] * k, l + pad - bb[0] * k), ty = keep(fy - y * k, b - pad - bb[3] * k, t + pad - bb[1] * k);
+    return d3.zoomIdentity.translate(tx, ty).scale(k);
+  };
   measure();
   d3.select(vp).call(zoom).on('dblclick.zoom', null).call(zoom.transform, overview());
   addEventListener('resize', () => { measure(); apply(cur); });
@@ -774,7 +786,7 @@
     storyEl.querySelector('.next').onclick = () => (++i < lines.length ? show() : end());
     storyEl.querySelector('.skip').onclick = end;
     storyEl.querySelector('.skip').style.display = lines.length > 1 ? '' : 'none';
-    show(); storyEl.classList.add('show');
+    storyEl.classList.add('show'); show();   // open the box first, so the caption knows the words are already on screen
     storyEl.querySelector('.next').focus();
   }
 
@@ -785,7 +797,6 @@
     const { p, el } = pin, reg = regions[pin.ri];
     if (openPin) openPin.el.classList.remove('on');
     openPin = pin; el.classList.add('on');
-    window.HPM_VOICE && window.HPM_VOICE.say(`My take on ${p.name}: ${p.lesson}`, null, `take-${p.id}`);   // his lesson from this product, not the facts on the card
     const st = p.stats;
     const when = p.since ? `since ${p.since} · ${new Date().getFullYear() - p.since} years on the shelf` : 'no single launch year';
     const cell = (k, v) => (v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '');
@@ -805,7 +816,9 @@
       ${p.verified ? '' : '<p class="check">Field notes are first-pass figures, still being checked against the sources.</p>'}`;
     card.querySelector('.x').onclick = closeCard;
     card.classList.add('open'); card.setAttribute('aria-hidden', 'false');
+    window.HPM_VOICE && window.HPM_VOICE.say(`My take on ${p.name}: ${p.lesson}`, null, `take-${p.id}`);   // his lesson from this product, not the facts on the card
     if (small()) $('banner').classList.remove('show');
+    if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // slide him and the product into the part of the map the card leaves free
     card.scrollTop = 0;
     updateChart(pin);
   }
@@ -898,7 +911,7 @@
 
   function begin() {
     $('title').classList.add('gone');
-    const k = fit * (small() ? 1.6 : 2.2);
+    const k = small() ? Math.max(fit * 1.6, innerHeight * 0.7 / (BB[3] - BB[1])) : fit * 2.2;   // on a phone, close enough that the island fills the screen
     d3.select(vp).transition().duration(1400).call(zoom.transform, onScreenAt(V.x, V.y - 40, k));
     setTimeout(() => {
       V.el.style.transition = 'opacity .6s'; V.el.style.opacity = 1;
