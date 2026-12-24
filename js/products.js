@@ -10,7 +10,7 @@
   // the lands sit in a ring around a central land: the day starts in the middle, then runs clockwise from the north-west and ends on the road in the west
   // at = where the land sits in the painted map (fractions of its width and height), so each category finds its land. Order = the walk.
   const regions = [
-    { id: 'bath', name: 'Bath & Morning Care', color: '#c4c5bb', at: [0.50, 0.45], deco: 'village',
+    { id: 'bath', name: 'Bath & Morning Care', color: '#c4c5bb', at: [0.20, 0.36], deco: 'village',
       thought: 'Mornings are where habits are won. A brand that makes it into your first ten minutes of the day rarely leaves.',
       intro: 'Where every day starts: toothpaste, a face wash, a brush, soap, the jet spray and toilet paper. Humans went from scrubbing with soil and ash to some of the most-bought products on earth.' },
     { id: 'grooming', name: 'Grooming & Fragrance', color: '#c9ad8a', at: [0.27, 0.20], deco: 'town',
@@ -40,7 +40,7 @@
     { id: 'home', name: 'Home & Kitchen', color: '#bca37c', at: [0.20, 0.53], deco: 'town',
       thought: 'In the kitchen, trust beats novelty. People stay with the things that never let them down.',
       intro: 'Detergent, cleaners, cookers and lunch boxes: products bought once and trusted for years, or bought every month without thinking.' },
-    { id: 'road', name: 'On the Road', color: '#b08a62', at: [0.20, 0.36], deco: 'town',
+    { id: 'road', name: 'On the Road', color: '#b08a62', at: [0.50, 0.45], deco: 'town',
       thought: 'A vehicle is a big promise that it will not fail you. Reliability first, then pride, keeps a name on the road.',
       intro: 'Bicycles, scooters, motorcycles and the first family car: how families got moving.' }
   ];

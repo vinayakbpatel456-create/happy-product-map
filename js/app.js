@@ -219,7 +219,7 @@
   const pins = [];
   let start = [W * 0.1, H * 0.4];
   const LABEL_PX = () => Math.max(8.5, Math.min(17, fit * 28));
-  const PIN = 122, DOC = 168;   // map units: how tall a product and Dr. V stand on the ground
+  const PIN = 98, DOC = 156;   // map units: how tall a product and Dr. V stand on the ground
   function placeThings() {
     const pinH = PIN, font = 26, boxes = regions.map(() => []);
     // how deep inside its land each spot is (distance to the nearest coast or river)
@@ -227,7 +227,7 @@
     const depth = (x, y, ri) => { let d = 0; for (let r = 16; r <= 240; r += 16) { if (!DIRS.every(([dx, dy]) => regionAtPx(x + dx * r, y + dy * r) === ri)) break; d = r; } return d; };
     let spots = cands.map((list, ri) => list.map((q) => [q[0], q[1], depth(q[0], q[1], ri)]).filter((q) => q[2] >= 16));
     // Dr. V starts in the middle of the first land, with open ground around him for his first discoveries
-    const mid = regions[0]._c, roomy = spots[0].filter((q) => q[2] >= 96), goal = [mid[0] - 40, mid[1] + 110];
+    const mid = regions[0]._c, roomy = spots[0].filter((q) => q[2] >= 96), goal = [mid[0] - 40, mid[1] + 60];
     if (roomy.length) start = roomy.reduce((b, q) => (Math.hypot(q[0] - goal[0], q[1] - goal[1]) < Math.hypot(b[0] - goal[0], b[1] - goal[1]) ? q : b)).slice(0, 2);
     flood(start[0], start[1]);
     spots = spots.map((list) => list.filter((q) => reachable(q[0], q[1])));
@@ -237,7 +237,7 @@
       const words = reg.name.split(' '), cut = words.length > 2 ? Math.ceil(words.length / 2) : words.length;
       const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
       lab.innerHTML = `<small>${ri + 1}</small>${lines.map(esc).join('<br>')}`;
-      const L = spots[ri].reduce((b, q) => { const s = Math.min(q[2], 130) - 0.35 * Math.hypot(q[0] - reg._c[0], q[1] - reg._c[1]) - (ri === 0 ? Math.max(0, 330 - Math.hypot(q[0] - start[0], q[1] - start[1])) * 2 : 0); return s > b[2] ? [q[0], q[1], s] : b; }, [reg._c[0], reg._c[1], -1e9]);
+      const L = spots[ri].reduce((b, q) => { const s = Math.min(q[2], 130) - 0.35 * Math.hypot(q[0] - reg._c[0], q[1] - reg._c[1]) - (ri === 0 ? Math.max(0, 230 - Math.hypot(q[0] - start[0], q[1] - start[1])) * 2 : 0); return s > b[2] ? [q[0], q[1], s] : b; }, [reg._c[0], reg._c[1], -1e9]);
       lab.style.left = L[0] + 'px'; lab.style.top = L[1] + 'px';
       world.appendChild(lab);
       const hw = Math.max(...lines.map((l) => l.length)) * font * 0.41, hh = font * (lines.length * 0.6 + 0.8);
@@ -262,7 +262,7 @@
           let nd = pinH * 4;
           for (let j = 0; j < at.length; j++) if (j !== k && at[j]) nd = Math.min(nd, Math.hypot(at[j].x - q.x, (at[j].y - q.y) * 0.95));
           let s = Math.min(q.own, nd) + 0.35 * nd;
-          if (near) s = Math.min(nd, pinH * 1.35) + 0.2 * q.own - 0.8 * Math.abs(Math.hypot(q.x - start[0], (q.y - start[1]) * 1.1) - 190);
+          if (near) s = Math.min(nd, pinH * 1.35) + 0.2 * q.own - 0.8 * Math.abs(Math.hypot(q.x - start[0], (q.y - start[1]) * 1.1) - 165) - 2 * Math.max(0, pinH * 0.95 - q.own);   // never on the land name, the shore or Dr. V
           if (s > ts) { ts = s; top = q; }
         }
         return top;
@@ -282,6 +282,14 @@
         pins.push(pin);
       });
     });
+  }
+
+  // a soft pale clearing in the painting under every product, so trees and rocks never compete with it
+  function clearings() {
+    for (const { x, y } of pins) {
+      const r = PIN * 0.72, g = ctx.createRadialGradient(x, y - PIN * 0.42, r * 0.3, x, y - PIN * 0.42, r);
+      g.addColorStop(0, "rgba(250,246,230,.62)"); g.addColorStop(1, "rgba(250,246,230,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - PIN * 0.42 - r, r * 2, r * 2);
+    }
   }
 
   // ---------- living layer: glints on the water, gulls, cloud shadows ----------
@@ -697,7 +705,7 @@
       if (x1 > x0) { BB = [x0 - 24, y0 - 30, x1 + 24, y1 + 16]; measure(); d3.select(vp).call(zoom.transform, overview()); } }   // frame the island itself, not the whole sea
     // a clean atlas: land, water, bridges and products only
     drawDrV(document.getElementById('avc').getContext('2d'), null);
-    buildBridges(); placeThings(); drawBridges(); initFx(); placeDrV(); buildChart(); updateChart();
+    buildBridges(); placeThings(); clearings(); drawBridges(); initFx(); placeDrV(); buildChart(); updateChart();
     console.info(`map ready in ${Math.round(performance.now() - t0)} ms, ${bridges.length} bridges`);
     loading.textContent = found.size ? 'Continue the journey →' : 'Start the journey →';
     startBtn.disabled = false;
@@ -723,7 +731,7 @@
   }
   function begin() {
     $('title').classList.add('gone');
-    const k = Math.max(fit * 1.3, (small() ? 84 : Math.max(96, Math.min(128, innerHeight * 0.135))) / PIN);   // close enough to see each product clearly
+    const k = small() ? Math.max(fit * 1.3, 64 / PIN) : fit;   // the whole map stays in view; a phone comes closer
     d3.select(vp).transition().duration(1400).call(zoom.transform, onScreenAt(V.x, V.y - 40, k));
     setTimeout(() => {
       V.el.style.transition = 'opacity .6s'; V.el.style.opacity = 1;

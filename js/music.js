@@ -5,7 +5,7 @@
 // To use your own licensed track instead, put the file in audio/ and set CUSTOM_TRACK to its path, e.g. 'audio/music.mp3'.
 (function () {
   const CUSTOM_TRACK = '';   // empty = play the built-in arrangement
-  const EIGHTH = 0.2;        // 6/8 time: six eighths to a bar, one chord per bar
+  const EIGHTH = 0.26;       // 6/8 time: six eighths to a bar, one chord per bar
 
   // the 16-bar progression of the traditional song (A minor)
   const CH = {
@@ -150,9 +150,9 @@
     master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
   }
   // quieter while Dr. V is speaking, back up after
-  let level = 0.65;   // the loved mix, untouched; only the overall volume is a little lower
+  let level = 0.4;   // a background, never in the way
   function duck(d) {
-    level = d ? 0.07 : 0.65;   // nearly silent while Dr. V speaks
+    level = d ? 0.045 : 0.4;   // nearly silent while Dr. V speaks
     if (fileAudio) { fileAudio.volume = d ? 0.05 : 0.4; return; }
     if (!ctx || !on) return;
     master.gain.cancelScheduledValues(ctx.currentTime);

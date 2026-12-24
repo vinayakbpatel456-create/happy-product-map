@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #96b9cd; --accent: #d9562b; --sun: #f2c94c;
+    --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #166ca4; --accent: #d9562b; --sun: #f2c94c;
     --serif: 'Instrument Serif', Georgia, serif; --sans: 'Inter', system-ui, sans-serif;
     --shadow: 0 10px 30px rgba(10,25,50,.22), 0 2px 6px rgba(10,25,50,.12);
   }
@@ -25,8 +25,7 @@
 
   /* Land names: small clean capitals, like a printed atlas */
   .rlabel { position: absolute; transform: translate(-50%, -50%) scale(var(--ls, 1)); pointer-events: none; text-align: center; z-index: 4000;
-    font-family: var(--sans); font-weight: 700; font-size: 30px; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: #46443c;
-    text-shadow: 0 0 6px rgba(255,252,240,.7), 0 0 14px rgba(255,252,240,.5); }
+    font-family: var(--sans); font-weight: 700; font-size: 30px; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: #fffdf4; -webkit-text-stroke: 5px rgba(38,34,26,.85); paint-order: stroke fill; }
   .rlabel small { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; letter-spacing: 0; line-height: 1; opacity: .95; }
 
   /* Products */
@@ -86,8 +85,9 @@
   #mark:hover .arrow { transform: translate(1.5px, -1.5px); }
 
   /* Header and controls */
-  #brand { position: fixed; left: 22px; top: 16px; pointer-events: none; z-index: 3; color: var(--ink); }
-  #brand h1 { text-shadow: 0 0 8px rgba(251,249,244,.8); margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; }
+  #brand { position: fixed; left: 22px; top: 16px; pointer-events: none; z-index: 3; color: #fdfaf0; }
+  #brand h1, #brand p, #hint { text-shadow: 0 1px 6px rgba(12,38,62,.65); }
+  #brand h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; }
   #brand p { margin: 6px 0 0; font-size: 13px; font-weight: 500; opacity: .92; }
   #hud { position: fixed; left: 22px; top: 86px; display: flex; gap: 8px; z-index: 3; flex-wrap: wrap; }
   .pill { border: 0; background: var(--paper); border-radius: 999px; padding: 8px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); }
@@ -102,7 +102,7 @@
   body.zoomed #brand h1 { font-size: 22px; }
   body.zoomed #hud { top: 46px; gap: 6px; } body.zoomed .pill { font-size: 12px; padding: 6px 11px; }
   body.zoomed #chart { opacity: 0; pointer-events: none; transform: translateY(16px); }
-  #hint { position: fixed; left: 24px; top: 132px; font-size: 12px; color: var(--ink); opacity: .85; z-index: 3; pointer-events: none; }
+  #hint { position: fixed; left: 24px; top: 132px; font-size: 12px; color: #fdfaf0; opacity: .95; z-index: 3; pointer-events: none; }
   /* zoom: two separate quiet tiles in the bottom-right corner */
   #zoomctl { position: fixed; right: 26px; bottom: 26px; display: flex; flex-direction: column; gap: 10px; z-index: 3; }
   #zoomctl button { width: 52px; height: 52px; border: 1px solid #d9dce1; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(10,20,40,.18); cursor: pointer; display: grid; place-items: center; padding: 0; color: #3a3f4a; transition: background .15s, transform .15s; }
@@ -133,7 +133,7 @@
   #caption span.now { background: #f2c14e; color: #1b1b1f; }
   #caption span.said { color: rgba(255,255,255,.62); }
   @media (max-width: 700px) { #caption { font-size: 15px; bottom: 12px; } }
-  #toast { position: fixed; left: 50%; bottom: 76px; transform: translate(-50%, 20px); opacity: 0; transition: all .3s; z-index: 4; pointer-events: none;
+  #toast { position: fixed; left: 50%; bottom: 128px; transform: translate(-50%, 20px); opacity: 0; transition: all .3s; z-index: 4; pointer-events: none;
     background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   #story { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); width: min(540px, calc(100vw - 24px)); z-index: 6; display: none;
