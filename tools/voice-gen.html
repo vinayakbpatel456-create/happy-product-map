@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Records Dr. V's lines with Kokoro, a free open-source voice model (Apache 2.0), running in this browser.
+     Open http://localhost:5510/tools/voice-gen.html while tools/serve.ps1 is running. The model (~90 MB) is fetched
+     once from Hugging Face; each line of voice-script.csv is saved as audio/voice/<key>.wav. Run
+     tools/make-voice-manifest.ps1 afterwards so the map plays them. Add ?only=intro-1,land-bath to redo some lines,
+     ?voice=am_michael to pick another voice. -->
+<meta charset="utf-8"><title>Record Dr. V</title>
+<body style="font:15px system-ui;padding:20px;max-width:760px">
+<h2>Record Dr. V's voice</h2>
+<pre id="log" style="white-space:pre-wrap"></pre>
+<script type="module">
+import { KokoroTTS } from 'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm';
+const log = (s) => { document.getElementById('log').textContent += s + '\n'; };
+// 16-bit mono WAV, quiet start and end trimmed: half the size of the model's raw output, plays in every browser
+function wav16(samples, rate) {
+  let a = 0, b = samples.length - 1;
+  while (a < b && Math.abs(samples[a]) < 0.004) a++;
+  while (b > a && Math.abs(samples[b]) < 0.004) b--;
+  a = Math.max(0, a - Math.round(rate * 0.05)); b = Math.min(samples.length - 1, b + Math.round(rate * 0.25));
+  const n = b - a + 1, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[a + i])) * 32767, true);
+  return new Blob([buf], { type: 'audio/wav' });
+}
+window.VG = { done: 0, total: 0, failed: [], finished: false };
+const q = new URLSearchParams(location.search);
+const VOICE = q.get('voice') || 'am_michael', SPEED = Number(q.get('speed') || 0.92);
+const only = q.get('only') ? q.get('only').split(',') : null;
+try {
+  const csv = await (await fetch('../voice-script.csv')).text();
+  const rows = [...csv.matchAll(/^"([^"]+)","((?:[^"]|"")*)"$/gm)].map((m) => [m[1], m[2].replace(/""/g, '"')]).filter(([k]) => k !== 'key' && (!only || only.includes(k)));
+  VG.total = rows.length;
+  log(`Loading the voice model… (${rows.length} lines to record, voice ${VOICE})`);
+  const tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm' });
+  log('Model ready.');
+  for (const [key, line] of rows) {
+    // said the way a person would say it
+    const text = line.replace(/\bDr\. V\b/g, 'Doctor V').replace(/[“”]/g, '"').replace(/’/g, "'").replace(/&/g, 'and');
+    try {
+      const audio = await tts.generate(text, { voice: VOICE, speed: SPEED });
+      const blob = wav16(audio.audio, audio.sampling_rate);
+      const r = await fetch(`../audio/voice/${key}.wav`, { method: 'PUT', body: blob });
+      if (!r.ok) throw new Error('save failed ' + r.status);
+      VG.done++; log(`✓ ${key} (${(blob.size / 1024) | 0} KB)`);
+    } catch (e) { VG.failed.push(key); log(`✗ ${key}: ${e.message}`); }
+  }
+  log(`Done: ${VG.done}/${VG.total}. Now run tools/make-voice-manifest.ps1`);
+} catch (e) { log('Error: ' + e.message); VG.error = e.message; }
+VG.finished = true;
+</script>
