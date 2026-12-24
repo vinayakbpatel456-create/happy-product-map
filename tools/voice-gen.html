@@ -27,7 +27,10 @@ function wav16(samples, rate) {
 }
 window.VG = { done: 0, total: 0, failed: [], finished: false };
 const q = new URLSearchParams(location.search);
-const VOICE = q.get('voice') || 'am_fenrir', SPEED = Number(q.get('speed') || 1.02);
+const VOICE = q.get('voice') || 'am_puck', SPEED = Number(q.get('speed') || 1.04);
+const UP = Number(q.get('up') || 1.07);   // above 1 = a smaller, younger voice (pitch and tone rise together, the pace stays the same)
+const OUT = q.get('out');   // e.g. ?out=pick-1 saves samples in _work/ instead of replacing the real lines
+const younger = (s) => { const n = Math.floor(s.length / UP), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * UP, k = p | 0, f = p - k; o[i] = s[k] * (1 - f) + (s[k + 1] || 0) * f; } return o; };
 const only = q.get('only') ? q.get('only').split(',') : null;
 try {
   const csv = await (await fetch('../voice-script.csv')).text();
@@ -40,9 +43,9 @@ try {
     // said the way a person would say it
     const text = line.replace(/\bDr\. V\b/g, 'Doctor V').replace(/WD-40/g, 'W D forty').replace(/F-91W/g, 'F ninety-one W').replace(/\b501\b/g, 'five oh one').replace(/\b1100\b/g, 'eleven hundred').replace(/\b800\b/g, 'eight hundred').replace(/\b3M\b/g, 'three M').replace(/PlayStation 2/g, 'PlayStation two').replace(/[“”]/g, '"').replace(/’/g, "'").replace(/&/g, 'and');
     try {
-      const audio = await tts.generate(text, { voice: VOICE, speed: SPEED });
-      const blob = wav16(audio.audio, audio.sampling_rate);
-      const r = await fetch(`../audio/voice/${key}.wav`, { method: 'PUT', body: blob });
+      const audio = await tts.generate(text, { voice: VOICE, speed: SPEED / UP });
+      const blob = wav16(younger(audio.audio), audio.sampling_rate);
+      const r = await fetch(OUT ? `../_work/${OUT}-${key}.wav` : `../audio/voice/${key}.wav`, { method: 'PUT', body: blob });
       if (!r.ok) throw new Error('save failed ' + r.status);
       VG.done++; log(`✓ ${key} (${(blob.size / 1024) | 0} KB)`);
     } catch (e) { VG.failed.push(key); log(`✗ ${key}: ${e.message}`); }

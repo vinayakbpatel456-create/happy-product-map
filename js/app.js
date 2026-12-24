@@ -218,17 +218,17 @@
   // ---------- labels and products ----------
   const pins = [];
   let start = [W * 0.1, H * 0.4];
-  // sizes at the overview, in step with the size of the island on this screen, so the spacing looks the same everywhere
-  const size = (perFit, lo, hi) => Math.max(lo, Math.min(hi, fit * perFit)), PIN_PX = () => size(102, 21, 64), LABEL_PX = () => size(31, 8.5, 20), DRV_PX = () => size(125, 38, 76);
+  const LABEL_PX = () => Math.max(8.5, Math.min(17, fit * 28));
+  const PIN = 122, DOC = 168;   // map units: how tall a product and Dr. V stand on the ground
   function placeThings() {
-    const pinH = 104, font = 32, boxes = regions.map(() => []);
+    const pinH = PIN, font = 26, boxes = regions.map(() => []);
     // how deep inside its land each spot is (distance to the nearest coast or river)
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
     const depth = (x, y, ri) => { let d = 0; for (let r = 16; r <= 240; r += 16) { if (!DIRS.every(([dx, dy]) => regionAtPx(x + dx * r, y + dy * r) === ri)) break; d = r; } return d; };
     let spots = cands.map((list, ri) => list.map((q) => [q[0], q[1], depth(q[0], q[1], ri)]).filter((q) => q[2] >= 16));
-    // Dr. V starts at the far west of the first land: the start of the day
-    const west = spots[0].filter((q) => q[2] >= 48);
-    if (west.length) start = west.reduce((b, q) => (q[0] < b[0] ? q : b)).slice(0, 2);
+    // Dr. V starts in the middle of the first land, with open ground around him for his first discoveries
+    const mid = regions[0]._c, roomy = spots[0].filter((q) => q[2] >= 96), goal = [mid[0] - 40, mid[1] + 110];
+    if (roomy.length) start = roomy.reduce((b, q) => (Math.hypot(q[0] - goal[0], q[1] - goal[1]) < Math.hypot(b[0] - goal[0], b[1] - goal[1]) ? q : b)).slice(0, 2);
     flood(start[0], start[1]);
     spots = spots.map((list) => list.filter((q) => reachable(q[0], q[1])));
     regions.forEach((reg, ri) => {
@@ -237,32 +237,32 @@
       const words = reg.name.split(' '), cut = words.length > 2 ? Math.ceil(words.length / 2) : words.length;
       const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
       lab.innerHTML = `<small>${ri + 1}</small>${lines.map(esc).join('<br>')}`;
-      const L = spots[ri].reduce((b, q) => { const s = q[2] - 0.35 * Math.hypot(q[0] - reg._c[0], q[1] - reg._c[1]); return s > b[2] ? [q[0], q[1], s] : b; }, [reg._c[0], reg._c[1], -1e9]);
+      const L = spots[ri].reduce((b, q) => { const s = Math.min(q[2], 130) - 0.35 * Math.hypot(q[0] - reg._c[0], q[1] - reg._c[1]) - (ri === 0 ? Math.max(0, 330 - Math.hypot(q[0] - start[0], q[1] - start[1])) * 2 : 0); return s > b[2] ? [q[0], q[1], s] : b; }, [reg._c[0], reg._c[1], -1e9]);
       lab.style.left = L[0] + 'px'; lab.style.top = L[1] + 'px';
       world.appendChild(lab);
       const hw = Math.max(...lines.map((l) => l.length)) * font * 0.41, hh = font * (lines.length * 0.6 + 0.8);
       boxes[ri].push([L[0] - hw, L[1] - hh, L[0] + hw, L[1] + hh]);
     });
     for (const b of bridges) for (const ri of [b.from, b.to]) boxes[ri].push([Math.min(b.ax, b.ax + b.ux * b.len), Math.min(b.ay, b.ay + b.uy * b.len), Math.max(b.ax, b.ax + b.ux * b.len), Math.max(b.ay, b.ay + b.uy * b.len)]);
-    boxes[0].push([start[0] - pinH * 0.25, start[1] - pinH * 1.2, start[0] + pinH * 0.25, start[1]]);
+    boxes[0].push([start[0] - pinH * 0.45, start[1] - DOC - 60, start[0] + pinH * 0.45, start[1]]);
 
     // Products share the whole land evenly: each one looks for the spot furthest from its neighbours, the label, the bridges
-    // and the shore, and they keep trading places until nothing improves. Toothpaste, face wash and brush stay near the start.
-    const FIRST = ['colgate', 'facewash', 'toothbrush'];
-    const boxGap = (q, b) => { const l = q[0] - pinH * 0.45, r = q[0] + pinH * 0.45, t = q[1] - pinH, m = q[1] + 6; return Math.max(b[0] - r, l - b[2], b[1] - m, t - b[3]); };
+    // and the shore, and they keep trading places until nothing improves. The first discoveries stand in a ring around the start.
+    const FIRST = window.HPM.first;
+    const boxGap = (q, b) => { const l = q[0] - pinH * 0.45, r = q[0] + pinH * 0.45, t = q[1] - pinH, m = q[1] + 34; return Math.max(b[0] - r, l - b[2], b[1] - m, t - b[3]); };
     regions.forEach((reg, ri) => {
       const list = (spots[ri].length ? spots[ri] : cands[ri].map((q) => [q[0], q[1], 0])).map((q) => {
-        const shore = Math.min(q[2], ...[[-0.4, -0.5], [0.4, -0.5], [0, -1]].map(([dx, dy]) => (regionAtPx(q[0] + dx * pinH, q[1] + dy * pinH) === ri ? 240 : 8)));   // the whole picture stays on its own land
-        return { x: q[0], y: q[1], own: Math.min(shore * 1.5 + pinH * 0.1, ...boxes[ri].map((b) => boxGap(q, b) * 1.6 + pinH * 0.95)) };
+        const shore = Math.min(q[2], ...[[-0.4, -0.5], [0.4, -0.5], [0, -1]].map(([dx, dy]) => (regionAtPx(q[0] + dx * pinH, q[1] + dy * pinH) === ri ? 240 : 42)));   // the whole picture stays on its own land
+        return { x: q[0], y: q[1], own: Math.min(shore * 2.2 + pinH * 0.35, ...boxes[ri].map((b) => boxGap(q, b) * 1.6 + pinH * 0.95)) };
       });
       const here = products.filter((p) => p.region === reg.id).sort((a, b) => (FIRST.indexOf(b.id) >= 0) - (FIRST.indexOf(a.id) >= 0)), at = [];
       const best = (k) => {
         const near = FIRST.includes(here[k].id); let top = null, ts = -1e9;
         for (const q of list) {
           let nd = pinH * 4;
-          for (let j = 0; j < at.length; j++) if (j !== k && at[j]) nd = Math.min(nd, Math.hypot(at[j].x - q.x, (at[j].y - q.y) * 1.1));
+          for (let j = 0; j < at.length; j++) if (j !== k && at[j]) nd = Math.min(nd, Math.hypot(at[j].x - q.x, (at[j].y - q.y) * 0.95));
           let s = Math.min(q.own, nd) + 0.35 * nd;
-          if (near) s = Math.min(nd, pinH * 1.15) + 0.2 * q.own - 0.5 * Math.max(0, Math.hypot(q.x - start[0], q.y - start[1]) - pinH);
+          if (near) s = Math.min(nd, pinH * 1.35) + 0.2 * q.own - 0.8 * Math.abs(Math.hypot(q.x - start[0], (q.y - start[1]) * 1.1) - 190);
           if (s > ts) { ts = s; top = q; }
         }
         return top;
@@ -275,7 +275,7 @@
         b.dataset.win = p.win;
         b.setAttribute('aria-label', p.name);
         b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.zIndex = y | 0;   // nearer things stand in front
-        b.innerHTML = picture(p) + `<span class="tag">${esc(p.name)}</span>`;
+        b.innerHTML = picture(p) + `<span class="nm">${esc(p.name)}</span><span class="tag">${esc(p.name)}</span>`;
         const pin = { p, el: b, x, y, ri };
         b.addEventListener('click', (e) => { e.stopPropagation(); goTo(pin); });
         world.appendChild(b);
@@ -289,14 +289,8 @@
     const fx = $('fx'), FS = 0.4, f = fx.getContext('2d'), R = rng(5);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     fx.width = W * FS; fx.height = H * FS;
-    for (let i = 0; i < 5; i++) {   // clouds are plain elements moved by the graphics card, so they cost nothing per frame
-      const c = document.createElement('i'), s = 420 + R() * 300; c.className = 'cloud';
-      c.style.cssText = `width:${s}px;height:${s * 0.6}px;top:${H * (0.05 + 0.18 * i)}px;animation-duration:${200 + R() * 160}s;animation-delay:${-R() * 300}s`;
-      world.appendChild(c);
-    }
     for (let y = 60; y < H - 60; y += 23) for (let x = 60; x < W - 60; x += 23) if (regionAtPx(x, y) < 0) sparks.push([x, y]);
-    const sp = Array.from({ length: 110 }, () => { const [x, y] = sparks[Math.floor(R() * sparks.length)]; return { x: x + R() * 20, y: y + R() * 20, p: R() * 6.28, s: 0.5 + R() }; });
-    const birds = Array.from({ length: 3 }, (_, i) => ({ x: R() * W, y: H * (0.15 + 0.7 * R()), v: 22 + R() * 14, n: 3 + Math.floor(R() * 3), p: R() * 6.28, d: i % 2 ? -1 : 1 }));
+    const sp = Array.from({ length: 36 }, () => { const [x, y] = sparks[Math.floor(R() * sparks.length)]; return { x: x + R() * 20, y: y + R() * 20, p: R() * 6.28, s: 0.5 + R() }; });
     let last = 0;
     (function frame(ms) {
       requestAnimationFrame(frame);
@@ -307,14 +301,6 @@
       for (const s of sp) {
         const a = Math.pow(Math.max(0, Math.sin(t * s.s * 1.3 + s.p)), 5); if (a < 0.05) continue;
         f.globalAlpha = a * 0.7; f.beginPath(); f.moveTo(s.x - 5 * a, s.y); f.lineTo(s.x + 5 * a, s.y); f.stroke();
-      }
-      f.globalAlpha = 0.85; f.lineWidth = 2.4;
-      for (const b of birds) {
-        const span = W + 600, x = b.d > 0 ? ((b.x + t * b.v) % span) - 300 : span - 300 - ((b.x + t * b.v) % span), y = b.y + Math.sin(t * 0.3 + b.p) * 30;
-        for (let k = 0; k < b.n; k++) {
-          const bx = x - b.d * k * 26, by = y + (k % 2 ? 1 : -1) * k * 9, fl = Math.sin(t * 5 + b.p + k * 1.3), s = 9;
-          f.beginPath(); f.moveTo(bx - s, by - fl * 4); f.quadraticCurveTo(bx - s * 0.4, by - 5 - fl * 3, bx, by); f.quadraticCurveTo(bx + s * 0.4, by - 5 - fl * 3, bx + s, by - fl * 4); f.stroke();
-        }
       }
       f.globalAlpha = 1;
     })(0);
@@ -334,8 +320,10 @@
     if (t.k === lastK) return;   // only moving: sizes stay, so 100 products need no restyling
     lastK = t.k;
     const z = t.k / fit;   // products, Dr. V and labels grow only gently as you zoom in
-    world.style.setProperty("--ps", (PIN_PX() / 84) * Math.pow(z, 0.85) / t.k);
-    world.style.setProperty("--vs", (vs = (DRV_PX() / 80) * Math.pow(z, 0.75) / t.k));
+    // products and Dr. V stand on the ground at one true size, so they grow as you come closer; very close up they stop growing
+    const cap = Math.min(1, (small() ? 120 : 170) / (PIN * t.k)) ** 0.8;
+    world.style.setProperty("--ps", (PIN / 84) * cap);
+    world.style.setProperty("--vs", (vs = (DOC / 80) * cap));
     world.style.setProperty("--ls", (LABEL_PX() / 30) * Math.pow(z, 0.35) / t.k);
     document.body.classList.toggle("zoomed", z > 1.25);   // zoomed in: the header shrinks and the chart steps aside
   }
@@ -353,9 +341,9 @@
   }
   const overview = () => { const bb = BB || [0, 0, W, H], [l, t, aw, ah] = area(); return d3.zoomIdentity.translate(l + aw / 2 - (bb[0] + bb[2]) / 2 * fit, t + ah / 2 - (bb[1] + bb[3]) / 2 * fit).scale(fit); };
   function focusPoint() {   // where on screen Dr. V should sit
-    if (small()) return [innerWidth / 2, $('card').classList.contains('open') ? innerHeight * 0.22 : innerHeight * 0.55];
+    if (small()) return [innerWidth / 2, $('card').classList.contains('open') ? innerHeight * 0.24 : innerHeight * (storyEl.classList.contains('show') ? 0.4 : 0.55)];
     const left = $('journal').classList.contains('open') ? 430 : reserve(), right = $('card').classList.contains('open') ? 440 : 0;
-    return [left + (innerWidth - left - right) / 2, innerHeight * 0.55];
+    return [left + (innerWidth - left - right) / 2, innerHeight * (storyEl.classList.contains('show') ? 0.4 : 0.55)];   // higher while his words are on screen
   }
   // the part of the screen not covered by the journal, chart, card or header: [left, right, top, bottom]
   function openArea() {
@@ -426,7 +414,7 @@
     if (!playing) return;
     follow = true;
     if (Math.hypot(pin.x - V.x, pin.y - V.y) < 50) { visit(pin); openCard(pin); return; }
-    const side = [-44, 44, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0;   // stand beside it, not on top of it
+    const side = [-74, 74, -44, 44, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0;   // stand beside it, not on top of it
     walkTo(pin.x + side, pin.y + 4, pin);
   }
 
@@ -577,20 +565,23 @@
 
   // ---------- story bubbles ----------
   const storyEl = $('story');
-  { const av = document.createElement('canvas'); av.width = SW_; av.height = SH_; drawDrV(av.getContext('2d'), null); storyEl.querySelector('.av').appendChild(av); }
-  function story(lines, done, who, speakN = lines.length) {   // only the first speakN lines are read aloud: his story, not the instructions
+  { const av = document.createElement('canvas'); av.id = 'avc'; av.width = SW_; av.height = SH_; drawDrV(av.getContext('2d'), null); storyEl.querySelector('.av').appendChild(av); }
+  function story(lines, done, who, speakN = lines.length, key = "intro", first = 1, go = "Let’s go") {   // only the first speakN lines are read aloud: his story, not the instructions
     let i = 0;
     storyEl.querySelector('.who').textContent = who || 'Dr. V';
-    const show = () => { storyEl.querySelector('.say').textContent = lines[i]; storyEl.querySelector('.next').textContent = i < lines.length - 1 ? 'Next' : 'Let’s go'; if (window.HPM_VOICE) { if (i < speakN) window.HPM_VOICE.say(lines[i], null, `intro-${i + 1}`); else window.HPM_VOICE.stop(); } };
+    const show = () => { storyEl.querySelector('.say').textContent = lines[i]; storyEl.querySelector('.next').textContent = i < lines.length - 1 ? 'Next' : go; if (window.HPM_VOICE) { if (i < speakN) window.HPM_VOICE.say(lines[i], null, `${key}-${i + first}`); else window.HPM_VOICE.stop(); } };
     const end = () => { storyEl.classList.remove('show'); window.HPM_VOICE && window.HPM_VOICE.stop(); done && done(); };
     storyEl.querySelector('.next').onclick = () => (++i < lines.length ? show() : end());
     storyEl.querySelector('.skip').onclick = end;
     storyEl.querySelector('.skip').style.display = lines.length > 1 ? '' : 'none';
     storyEl.classList.add('show'); show();   // open the box first, so the caption knows the words are already on screen
+    if (V.el.style.opacity === '1') zt(600).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));
     storyEl.querySelector('.next').focus();
   }
 
   // ---------- card ----------
+  // one need, two answers: both products side by side, the one on this card marked
+  const two = (p) => { const w = window.HPM.world[p.id]; if (!w) return ""; return `<div class="two"><h4>${esc(w.q)}</h4><div>${w.a.map(([id, t, s]) => `<figure class="${id === p.id ? "me" : ""}">${picture(products.find((x) => x.id === id))}<figcaption><b>${esc(t)}</b>${esc(s)}</figcaption></figure>`).join("")}</div></div>`; };
   const card = $('card');
   let openPin = null;
   function openCard(pin) {
@@ -606,6 +597,8 @@
       <div class="hero">${picture(p)}<h2>${esc(p.name)}</h2></div>
       <p class="by">${esc(p.brand)} · ${when}</p>
       <p class="one">${esc(p.one)}</p>
+      ${window.HPM.uses[p.id] ? `<p class="use"><b>What it’s for</b>${esc(window.HPM.uses[p.id])}</p>` : ""}
+      ${two(p)}
       <p class="wintag">Why it won: <b>${esc(p.win)}</b> · ${esc(winTypes[p.win])}</p>
       <h4>The marketing move</h4>
       <p class="move">${esc(p.move)}</p>
@@ -625,8 +618,10 @@
   function closeCard() {
     window.HPM_VOICE && window.HPM_VOICE.stop();
     card.classList.remove('open'); card.setAttribute('aria-hidden', 'true');
+    const was = openPin && openPin.p.id;
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
     if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // bring Dr. V back to the middle
+    if (guide >= 0 && was === FIND[guide]) { guide++; setTimeout(discover, 700); }
   }
 
   // ---------- field journal ----------
@@ -701,6 +696,7 @@
     { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let y = 0; y < H; y += 8) for (let x = 0; x < W; x += 8) if (regionAtPx(x, y) !== -1) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       if (x1 > x0) { BB = [x0 - 24, y0 - 30, x1 + 24, y1 + 16]; measure(); d3.select(vp).call(zoom.transform, overview()); } }   // frame the island itself, not the whole sea
     // a clean atlas: land, water, bridges and products only
+    drawDrV(document.getElementById('avc').getContext('2d'), null);
     buildBridges(); placeThings(); drawBridges(); initFx(); placeDrV(); buildChart(); updateChart();
     console.info(`map ready in ${Math.round(performance.now() - t0)} ms, ${bridges.length} bridges`);
     loading.textContent = found.size ? 'Continue the journey →' : 'Start the journey →';
@@ -709,9 +705,25 @@
     requestAnimationFrame(tick);
   });
 
+  // his first discoveries: he spots each thing, walks to it, and shows what it is for
+  const FIND = window.HPM.first, SAY = [
+    'Okay, look right here! The first thing your hand reaches for every single morning. Toothpaste. Come on, let’s see how it got there.',
+    'Paste is nothing without its partner. This little nylon brush changed how the whole world cleans its teeth.',
+    'Now this one is fun. One job, two answers! In India, and across much of Asia, people wash with water. This jet spray is how.',
+    'But in America, almost everyone reaches for paper. Same need, different habit. And that is the big lesson: habit picks the winner.'];
+  let guide = -1;
+  function discover() {
+    pins.forEach((q) => q.el.classList.remove('find'));
+    if (guide >= FIND.length) { guide = -1; localStorage.setItem('hpm.first', '1'); toast('The island is yours now. Walk anywhere, or press “Next stop”.'); return; }
+    const pin = pins.find((q) => q.p.id === FIND[guide]);
+    pin.el.classList.add('find'); follow = true; $('toast').classList.remove('show');
+    story([SAY[guide]], () => { if (guide >= 0) goTo(pin); }, `Discovery ${guide + 1} of ${FIND.length}`, 1, 'find', guide + 1, 'Take a look');
+    const s = storyEl.querySelector('.skip'); s.style.display = ''; s.textContent = 'Explore on my own';
+    s.onclick = () => { guide = -1; localStorage.setItem('hpm.first', '1'); storyEl.classList.remove('show'); pin.el.classList.remove('find'); s.textContent = 'Skip'; window.HPM_VOICE && window.HPM_VOICE.stop(); };
+  }
   function begin() {
     $('title').classList.add('gone');
-    const k = small() ? Math.max(fit * 1.6, innerHeight * 0.7 / (BB[3] - BB[1])) : fit * 2.2;   // on a phone, close enough that the island fills the screen
+    const k = Math.max(fit * 1.3, (small() ? 84 : Math.max(96, Math.min(128, innerHeight * 0.135))) / PIN);   // close enough to see each product clearly
     d3.select(vp).transition().duration(1400).call(zoom.transform, onScreenAt(V.x, V.y - 40, k));
     setTimeout(() => {
       V.el.style.transition = 'opacity .6s'; V.el.style.opacity = 1;
@@ -722,7 +734,7 @@
         'Bridges lead from one land to the next. When I stand next to a product, its name lights up. Click it and I’ll open my field notes.',
         `${tap}. Not sure where to go? Press “Next stop”.`
       ];
-      const go = () => { playing = true; localStorage.setItem('hpm.intro', '1'); follow = true; const rr = regionAtPx(V.x, V.y); if (rr >= 0) { V.region = rr; chapterBanner(rr); } };
+      const go = () => { playing = true; localStorage.setItem('hpm.intro', '1'); follow = true; const rr = regionAtPx(V.x, V.y); if (rr >= 0) { V.region = rr; if (localStorage.getItem('hpm.first')) chapterBanner(rr); else { guide = 0; discover(); } } };
       if (localStorage.getItem('hpm.intro')) { go(); toast(`Welcome back · ${found.size}/${products.length} visited`); }
       else story(intro, go, 'Dr. V', 2);
     }, 1500);

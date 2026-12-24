@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #0b3e6a; --accent: #d9562b; --sun: #f2c94c;
+    --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #96b9cd; --accent: #d9562b; --sun: #f2c94c;
     --serif: 'Instrument Serif', Georgia, serif; --sans: 'Inter', system-ui, sans-serif;
     --shadow: 0 10px 30px rgba(10,25,50,.22), 0 2px 6px rgba(10,25,50,.12);
   }
@@ -22,13 +22,11 @@
   #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   #map { width: 100%; height: 100%; display: block; }
   #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .cloud { position: absolute; left: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(8,20,36,.2), rgba(8,20,36,0)); animation: drift linear infinite; will-change: transform; }
-  @keyframes drift { from { transform: translateX(-800px); } to { transform: translateX(3500px); } }
 
   /* Land names: small clean capitals, like a printed atlas */
   .rlabel { position: absolute; transform: translate(-50%, -50%) scale(var(--ls, 1)); pointer-events: none; text-align: center; z-index: 4000;
-    font-family: var(--sans); font-weight: 700; font-size: 30px; letter-spacing: .07em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: #fff;
-    text-shadow: 0 0 3px rgba(12,18,28,.9), 0 1px 6px rgba(12,18,28,.85), 0 0 18px rgba(12,18,28,.55); }
+    font-family: var(--sans); font-weight: 700; font-size: 30px; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: #46443c;
+    text-shadow: 0 0 6px rgba(255,252,240,.7), 0 0 14px rgba(255,252,240,.5); }
   .rlabel small { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; letter-spacing: 0; line-height: 1; opacity: .95; }
 
   /* Products */
@@ -37,7 +35,12 @@
   .pin img { width: 84px; height: 84px; display: block; transform-origin: 50% 100%; transition: transform .2s; user-select: none; -webkit-user-drag: none; }
   .pin:hover, .pin:focus-visible, .pin.near { z-index: 5000 !important; }
   .pin:hover img, .pin:focus-visible img, .pin.near img { transform: scale(1.14); }
-  body:not(.zoomed) .pin img { image-rendering: -webkit-optimize-contrast; }   /* small on screen: keep edges crisp */
+    .pin::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 0; height: 12px; border-radius: 50%; background: rgba(52,46,34,.2); }   /* everything stands on the ground */
+  .pin img { position: relative; }
+  .pin .nm { position: absolute; top: 101%; left: 50%; width: 94px; margin-left: -47px; font-size: 9.5px; font-weight: 600; line-height: 1.15; text-align: center; color: #35332c; text-shadow: 0 0 3px rgba(255,252,240,.9), 0 0 5px rgba(255,252,240,.8); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  body.zoomed .pin .nm { opacity: 1; } body .pin.near .nm, body .pin.on .nm, body .pin:hover .nm { opacity: 0; }   /* up close every product carries its name */
+  .pin.find::before { background: rgba(217,86,43,.35); box-shadow: 0 0 0 3px var(--accent); animation: findme 1.3s ease-in-out infinite; }
+  @keyframes findme { 50% { box-shadow: 0 0 0 9px rgba(217,86,43,.25); } }
   .pin:focus-visible { outline: none; }
   .pin.on::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 44px; height: 11px; transform: translateX(-50%); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
   .pin .tag { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 9px;
@@ -53,7 +56,9 @@
 
   /* Dr. V: rendered frames, one per step of his walk */
   #drv { position: absolute; width: 36px; height: 80px; transform: translate(-50%, -100%) scale(var(--vs, 1)); transform-origin: 50% 100%; pointer-events: none; z-index: 2; }
-  #drv::before { content: ''; position: absolute; left: 6px; right: 6px; bottom: -3px; height: 6px; border-radius: 50%; background: rgba(15,25,45,.35); }
+  #drv::before { content: ''; position: absolute; left: -5px; right: -5px; bottom: -5px; height: 14px; border-radius: 50%; background: rgba(217,86,43,.3); border: 2px solid var(--accent); }
+  #drv canvas { filter: drop-shadow(0 0 .8px #26221c) drop-shadow(0 0 .8px #26221c); }
+  #drv::after { content: 'Dr. V'; position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 8px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
   #drv canvas, #story .av canvas { width: 100%; height: 100%; display: block; position: relative; }
   #drv.left canvas { transform: scaleX(-1); }
   #target { position: absolute; width: 22px; height: 10px; border: 2.5px solid #fff; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--ps, 1)); pointer-events: none; display: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.25); }
@@ -74,16 +79,16 @@
 
   /* Vinayak's mark */
   /* the signature: no box, sits quietly on the sea and never moves when the map zooms */
-  #mark { position: fixed; right: 26px; top: 20px; z-index: 3; display: block; filter: drop-shadow(0 1px 6px rgba(10,20,40,.45)); }
+  #mark { position: fixed; right: 26px; top: 20px; z-index: 3; display: block; filter: none; }
   #mark svg { width: 56px; height: 40px; display: block; overflow: visible; }
-  #mark text { font-family: var(--serif); font-size: 30px; fill: #fff; letter-spacing: -.5px; }
+  #mark text { paint-order: stroke; stroke: rgba(251,249,244,.75); stroke-width: 4px; font-family: var(--serif); font-size: 30px; fill: var(--ink); letter-spacing: -.5px; }
   #mark .arrow { fill: none; stroke: #ff6b35; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
   #mark:hover .arrow { transform: translate(1.5px, -1.5px); }
 
   /* Header and controls */
-  #brand { position: fixed; left: 22px; top: 16px; pointer-events: none; z-index: 3; color: #fff; }
-  #brand h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; text-shadow: 0 1px 12px rgba(0,0,0,.35); }
-  #brand p { margin: 6px 0 0; font-size: 13px; font-weight: 500; opacity: .92; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+  #brand { position: fixed; left: 22px; top: 16px; pointer-events: none; z-index: 3; color: var(--ink); }
+  #brand h1 { text-shadow: 0 0 8px rgba(251,249,244,.8); margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; }
+  #brand p { margin: 6px 0 0; font-size: 13px; font-weight: 500; opacity: .92; }
   #hud { position: fixed; left: 22px; top: 86px; display: flex; gap: 8px; z-index: 3; flex-wrap: wrap; }
   .pill { border: 0; background: var(--paper); border-radius: 999px; padding: 8px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); }
   .pill:hover { background: #fff; }
@@ -97,7 +102,7 @@
   body.zoomed #brand h1 { font-size: 22px; }
   body.zoomed #hud { top: 46px; gap: 6px; } body.zoomed .pill { font-size: 12px; padding: 6px 11px; }
   body.zoomed #chart { opacity: 0; pointer-events: none; transform: translateY(16px); }
-  #hint { position: fixed; left: 24px; top: 132px; font-size: 12px; color: #fff; opacity: .85; text-shadow: 0 1px 4px rgba(0,0,0,.5); z-index: 3; pointer-events: none; }
+  #hint { position: fixed; left: 24px; top: 132px; font-size: 12px; color: var(--ink); opacity: .85; z-index: 3; pointer-events: none; }
   /* zoom: two separate quiet tiles in the bottom-right corner */
   #zoomctl { position: fixed; right: 26px; bottom: 26px; display: flex; flex-direction: column; gap: 10px; z-index: 3; }
   #zoomctl button { width: 52px; height: 52px; border: 1px solid #d9dce1; border-radius: 10px; background: #fff; box-shadow: 0 2px 8px rgba(10,20,40,.18); cursor: pointer; display: grid; place-items: center; padding: 0; color: #3a3f4a; transition: background .15s, transform .15s; }
@@ -165,10 +170,14 @@
   #card .region { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
   #card .region i { width: 10px; height: 10px; border-radius: 50%; }
   #card .hero { display: flex; gap: 14px; align-items: flex-end; margin: 14px 0 4px; }
-  #card .hero img { width: 104px; height: 104px; flex: none; margin: -8px 0 -6px -8px; }
+  #card .hero img { width: 150px; height: 150px; flex: none; margin: -8px 0 -6px -8px; }
   #card h2 { font-family: var(--serif); font-weight: 400; font-size: 38px; line-height: 1; margin: 0; }
   #card .by { font-size: 13.5px; color: var(--muted); margin: 8px 0 18px; }
   #card .one { font-family: var(--serif); font-style: italic; font-size: 24px; line-height: 1.25; margin: 0 0 10px; }
+  #card .use { font-size: 15.5px; line-height: 1.45; margin: 0 0 16px; background: #f1ece0; border-radius: 12px; padding: 11px 14px; } #card .use b { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+  #card .two { margin: 0 0 18px; } #card .two > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #card .two figure { margin: 0; padding: 10px; border-radius: 12px; border: 1px solid var(--line); text-align: center; background: #fff; } #card .two figure.me { border: 2px solid var(--accent); }
+  #card .two img { width: 84px; height: 84px; } #card .two figcaption { font-size: 12px; line-height: 1.35; color: var(--muted); } #card .two b { display: block; font-size: 14.5px; color: var(--ink); }
   #card .wintag { font-size: 12.5px; color: var(--muted); margin: 0 0 18px; }
   #card .wintag b { color: var(--accent); font-weight: 600; }
   #card h4 { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
@@ -269,6 +278,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="js/products.js"></script>
+  <script src="js/uses.js"></script>
   <script src="js/music.js"></script>
   <script src="js/voice.js"></script>
   <script src="js/app.js"></script>

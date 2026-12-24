@@ -6,7 +6,7 @@
 // 1. Recorded clips (best: a real or natural human voice). Put audio files in audio/voice/ named after their keys
 //    in voice-script.csv (intro-1.mp3, land-bath.mp3, take-colgate.mp3, ...) and run tools/make-voice-manifest.ps1.
 //    Any line without a clip falls back to option 2.
-// 2. The browser's own speech engine: the most natural male narrator voice the device has, slow, low, with pauses.
+// 2. The browser's own speech engine: the most natural male narrator voice the device has, young and lively, with pauses.
 (function () {
   const synth = window.speechSynthesis;
   let voice = null, enabled = localStorage.getItem('hpm.voice') !== 'off', clips = {}, audio = null, watch = null, token = 0, busy = false;
@@ -95,7 +95,7 @@
       if (i >= parts.length) { finish(); return; }
       const p = parts[i++], u = new SpeechSynthesisUtterance(p.s.trim());
       if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 0.88; u.pitch = 0.82; u.volume = 1;
+      u.rate = 1.02; u.pitch = 1.1; u.volume = 1;
       lightWord(p.at);
       u.onboundary = (e) => { if (my === token && e.name !== 'sentence') lightWord(p.at + (p.s.length - p.s.trimStart().length) + e.charIndex); };
       u.onend = u.onerror = () => setTimeout(next, 320);
