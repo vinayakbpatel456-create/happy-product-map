@@ -18,7 +18,8 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ocean); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
   button { font: inherit; color: inherit; }
 
-  #viewport { position: fixed; inset: 0; touch-action: none; cursor: crosshair; }
+  #viewport { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+  #viewport:active, #viewport:active .pin { cursor: grabbing; }
   #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   #map { width: 100%; height: 100%; display: block; }
   #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -55,8 +56,7 @@
 
   /* Dr. V: rendered frames, one per step of his walk */
   #drv { position: absolute; width: 36px; height: 80px; transform: translate(-50%, -100%) scale(var(--vs, 1)); transform-origin: 50% 100%; pointer-events: none; z-index: 2; }
-  #drv::before { content: ''; position: absolute; left: -5px; right: -5px; bottom: -5px; height: 14px; border-radius: 50%; background: rgba(217,86,43,.3); border: 2px solid var(--accent); }
-  #drv canvas { filter: drop-shadow(0 0 .8px #26221c) drop-shadow(0 0 .8px #26221c); }
+  #drv::before { content: ''; position: absolute; left: -5px; right: -5px; bottom: -5px; height: 12px; border-radius: 50%; background: rgba(30,28,22,.38); }
   #drv::after { content: 'Dr. V'; position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 8px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
   #drv canvas, #story .av canvas { width: 100%; height: 100%; display: block; position: relative; }
   #drv.left canvas { transform: scaleX(-1); }
@@ -257,7 +257,7 @@
     <button class="pill" id="voiceBtn" aria-pressed="true" title="Dr. V’s voice"><span class="ic">◉</span> <span class="lb">Voice on</span></button>
     <button class="pill" id="musicBtn" aria-pressed="false" title="Music: House of the Rising Sun (traditional), our own arrangement"><span class="ic">♪</span> <span class="lb">Music off</span></button>
   </div>
-  <div id="hint">Walk with the arrow keys or WASD, or click on land. Click any product to read its story.</div>
+  <div id="hint">Drag to look around, scroll to zoom. Click any product to read its story.</div>
   <a id="mark" href="https://vinayakbmarketing.com/" target="_blank" rel="noopener" aria-label="Vinayak Patel, portfolio"><svg viewBox="0 0 72 52" aria-hidden="true"><text x="2" y="35">VP</text><path class="arrow" d="M4 46 L58 32"/><path class="arrow" d="M50.6 30.4 L58 32 L54.4 38.8"/></svg></a>
   <aside id="chart" aria-label="Chart: need or want"></aside>
   <div id="zoomctl">

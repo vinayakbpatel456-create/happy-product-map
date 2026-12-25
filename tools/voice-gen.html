@@ -3,7 +3,7 @@
      Open http://localhost:5520/tools/voice-gen.html while tools/serve.ps1 is running. The model (~90 MB) is fetched
      once from Hugging Face; each line of voice-script.csv is saved as audio/voice/<key>.wav. Run
      tools/make-voice-manifest.ps1 afterwards so the map plays them. Add ?only=intro-1,land-bath to redo some lines,
-     ?voice=am_puck to pick another voice. -->
+     ?voice=am_michael to pick another voice. -->
 <meta charset="utf-8"><title>Record Dr. V</title>
 <body style="font:15px system-ui;padding:20px;max-width:760px">
 <h2>Record Dr. V's voice</h2>
@@ -27,10 +27,20 @@ function wav16(samples, rate) {
 }
 window.VG = { done: 0, total: 0, failed: [], finished: false };
 const q = new URLSearchParams(location.search);
-const VOICE = q.get('voice') || 'am_puck', SPEED = Number(q.get('speed') || 1.04);
-const UP = Number(q.get('up') || 1.07);   // above 1 = a smaller, younger voice (pitch and tone rise together, the pace stays the same)
+const VOICE = q.get('voice') || 'am_michael', SPEED = Number(q.get('speed') || 0.84);
+const UP = Number(q.get('up') || 1);   // above 1 = a smaller, younger voice (pitch and tone rise together, the pace stays the same)
 const OUT = q.get('out');   // e.g. ?out=pick-1 saves samples in _work/ instead of replacing the real lines
 const younger = (s) => { const n = Math.floor(s.length / UP), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * UP, k = p | 0, f = p - k; o[i] = s[k] * (1 - f) + (s[k + 1] || 0) * f; } return o; };
+const GAP = Number(q.get('gap') || 0.55);   // seconds of quiet between sentences: he is in no hurry
+// warm and smooth: more chest, much less hiss and edge
+async function warm(s, rate) {
+  const c = new OfflineAudioContext(1, s.length, rate), b = c.createBuffer(1, s.length, rate), src = c.createBufferSource(); b.copyToChannel(s, 0); src.buffer = b;
+  const eq = (type, f, gain, Q = 0.7) => { const e = c.createBiquadFilter(); e.type = type; e.frequency.value = f; e.gain.value = gain; e.Q.value = Q; return e; };
+  const chain = [eq('highpass', 60, 0), eq('lowshelf', 230, 3.5), eq('peaking', 3200, -4, 0.8), eq('highshelf', 5200, -6), eq('lowpass', 10000, 0)];
+  chain.reduce((a, n) => (a.connect(n), n), src).connect(c.destination); src.start();
+  const o = (await c.startRendering()).getChannelData(0); let p = 0; for (const v of o) p = Math.max(p, Math.abs(v)); for (let i = 0; i < o.length; i++) o[i] *= 0.8 / (p || 1); return o;
+}
+const trimmed = (s, rate) => { let a = 0, b = s.length - 1; while (a < b && Math.abs(s[a]) < 0.006) a++; while (b > a && Math.abs(s[b]) < 0.006) b--; return s.slice(Math.max(0, a - rate * 0.04), Math.min(s.length, b + rate * 0.08)); };
 const only = q.get('only') ? q.get('only').split(',') : null;
 try {
   const csv = await (await fetch('../voice-script.csv')).text();
@@ -43,8 +53,13 @@ try {
     // said the way a person would say it
     const text = line.replace(/\bDr\. V\b/g, 'Doctor V').replace(/WD-40/g, 'W D forty').replace(/F-91W/g, 'F ninety-one W').replace(/\b501\b/g, 'five oh one').replace(/\b1100\b/g, 'eleven hundred').replace(/\b800\b/g, 'eight hundred').replace(/\b3M\b/g, 'three M').replace(/PlayStation 2/g, 'PlayStation two').replace(/[“”]/g, '"').replace(/’/g, "'").replace(/&/g, 'and');
     try {
-      const audio = await tts.generate(text, { voice: VOICE, speed: SPEED / UP });
-      const blob = wav16(younger(audio.audio), audio.sampling_rate);
+      const parts = []; let rate = 24000;   // one sentence at a time, with a breath in between
+      for (const one of text.match(/[^.!?]+[.!?]+/g).map((x) => x.trim()).reduce((l, x) => (/Dr\.$/.test(l[l.length - 1] || '') ? [...l.slice(0, -1), l[l.length - 1] + ' ' + x] : [...l, x]), [])) {
+        const audio = await tts.generate(one, { voice: VOICE, speed: SPEED / UP }); rate = audio.sampling_rate;
+        if (parts.length) parts.push(new Float32Array(Math.round(rate * GAP))); parts.push(trimmed(younger(audio.audio), rate));
+      }
+      const all = new Float32Array(parts.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of parts) { all.set(x, at); at += x.length; }
+      const blob = wav16(await warm(all, rate), rate);
       const r = await fetch(OUT ? `../_work/${OUT}-${key}.wav` : `../audio/voice/${key}.wav`, { method: 'PUT', body: blob });
       if (!r.ok) throw new Error('save failed ' + r.status);
       VG.done++; log(`✓ ${key} (${(blob.size / 1024) | 0} KB)`);

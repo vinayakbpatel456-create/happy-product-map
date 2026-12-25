@@ -13,11 +13,12 @@ For every product you get:
 ## How to play
 
 - **Go anywhere:** click any product or any spot on land and Dr. V dashes there in about half a second, however far it is. Or steer him with the arrow keys or WASD (hold Shift to run). Rivers do not stop him; only the open sea does.
+- **Look around:** drag the map at any distance, scroll or pinch to zoom.
 - **Visit:** click a product and its field notes open at once.
 - **Next stop** walks to the nearest unvisited product in the first unfinished land.
 - **Near a product, its name lights up** under it. Click the product to open its field notes; nothing pops up on its own.
 - **Music** starts on the first click (browsers block sound before that); the ♪ button turns it off and the choice is remembered. It is our own arrangement of the traditional folk song "House of the Rising Sun" (public-domain tune), played live in the browser: picked guitar, organ melody and drums that join in. It plays at a middle speed Vinayak asked for (`EIGHTH` in `js/music.js`). While Dr. V speaks it drops almost to silence.
-- **Dr. V's voice:** his 14 lines in `voice-script.csv` (the same words as `js/story.js`) are recorded with Kokoro (a free, open-source voice model, Apache 2.0, voice `am_puck`, raised slightly so he sounds about 20) in `audio/voice/`. To re-record, start the server and open `/tools/voice-gen.html` (add `?only=land-food` for one line, `?voice=am_liam&up=1.05` for another voice), then run `powershell -ExecutionPolicy Bypass -File tools/make-voice-manifest.ps1`.
+- **Dr. V's voice:** his 14 lines in `voice-script.csv` (the same words as `js/story.js`) are recorded slowly, with pauses, in a warm voice with Kokoro (a free, open-source voice model, Apache 2.0, voice `am_michael`, softened so nothing sounds sharp) in `audio/voice/`. To re-record, start the server and open `/tools/voice-gen.html` (add `?only=land-food` for one line, `?voice=am_liam&up=1.05` for another voice), then run `powershell -ExecutionPolicy Bypass -File tools/make-voice-manifest.ps1`.
 - **Dr. V says very little.** The visitor is the explorer, so he says a hello of three lines (skippable, “Meet Dr. V” plays it again) and then one line the first time you enter each land. Products are never read aloud. The music drops almost to silence while he talks.
 - **The big picture** (button at the top, or under the small chart) lines all 100 products up to answer three questions: why they won, when they began, and need or want. Every mark is a product; click one to walk to it on the map.
 - **The chart in the corner** places every product by need versus want and by every day versus now and then. A square marks the product you are at or nearest to. Click a dot to walk there, or hide the chart with the – button. Zoom with the + and − tiles in the bottom-right corner.
@@ -55,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\serve.ps1
 - The pictures are made by small pages in `tools/`, opened from the local server:
   - `bake-map.html` turns the painted island (`img/island.png`) into `img/map.webp`: the painting itself with its mountains, trees and blue sea, softened a little so the products stand out. It also writes `img/lands.png`, which says which land every spot belongs to. Blue in the painting is water; each large dry area is matched to the category whose `at` point (in `js/products.js`) is nearest.
   - `render-products.html` photographs the 100 product models in `tools/products3d.js` (three.js) into `img/products/`.
-  - `render-drv.html` does the same for Dr. V: one standing frame and 12 steps of a walk.
+  - `render-drv.html` draws Dr. V in ink and flat colour: standing, 12 steps of a walk, and pointing.
 - Products share each land evenly: each looks for the spot furthest from its neighbours, the label and the shore, until nothing improves.
 - Dr. V finds his route by searching a grid of walkable ground. Only the open sea blocks him; rivers do not. The route is then straightened so he walks naturally.
 - Dr. V's frame changes with the distance he actually walks, so his feet do not slide, and he eases in and out of a walk.

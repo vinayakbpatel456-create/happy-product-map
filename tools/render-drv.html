@@ -1,21 +1,88 @@
 <!doctype html>
-<!-- Photographs Dr. V standing (frame 0) and through 12 steps of a walk, and saves the strip img/drv.webp. -->
-<meta charset="utf-8"><title>Dr. V</title><body style="margin:0;background:#7c9a55">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
-<script type="module">
-import * as T from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { drV } from './products3d.js';
-const FW = 162, FH = 360, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-r.setSize(FW * 2, FH * 2, false); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.92; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
-const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture, out = document.createElement('canvas'); out.width = FW * 13; out.height = FH;
-const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.filter = 'saturate(1.2) contrast(1.04)';
-const H = 4.1, cam = new T.OrthographicCamera(-H * FW / FH / 2, H * FW / FH / 2, H / 2, -H / 2, 0.1, 50); cam.position.set(0, 1.9 + 3, 10); cam.lookAt(0, 1.9, 0);
-for (let i = 0; i < 13; i++) {
-  const sc = new T.Scene(); sc.environment = env; const o = drV(i ? (i - 1) / 12 * Math.PI * 2 : null); o.rotation.y = -0.72; sc.add(o);
-  const k = new T.DirectionalLight('#fff3df', 2.4); k.position.set(-3, 7, 6); k.castShadow = true; k.shadow.mapSize.set(1024, 1024); k.shadow.normalBias = .02; Object.assign(k.shadow.camera, { left: -3, right: 3, top: 4, bottom: -3 }); k.target.position.set(0, 1.9, 0);
-  sc.add(k, k.target); r.render(sc, cam); g.drawImage(r.domElement, i * FW, 0, FW, FH);
+<!-- Draws Dr. V by hand-style ink and flat colour: standing (frame 0), 12 steps of a walk (1 to 12) and pointing (13),
+     and saves the strip img/drv.webp. Add ?look=1 to look without saving. -->
+<meta charset="utf-8"><title>Dr. V</title><body style="margin:0;background:#8f9a68">
+<script>
+const FW = 162, FH = 360, S = 2, N = 14, out = document.createElement('canvas'); out.width = FW * N * S; out.height = FH * S;
+const g = out.getContext('2d'); g.lineJoin = g.lineCap = 'round';
+const INK = '#1d1a1c', SKIN = '#b9774a', SKIN2 = '#935732', HAIR = '#2a2024', COAT = '#fbf8ef', FOLD = '#d3d0c8', KNIT = '#e2622f', KNIT2 = '#b9471d', TROU = '#34405f', TROU2 = '#252e47', SHOE = '#f2b632';
+const add = (p, a, l) => [p[0] + Math.sin(a) * l, p[1] + Math.cos(a) * l];   // angle 0 = straight down, positive = forward (right)
+function curve(pts, closed) {   // a smooth line through the points, the way a pen would take it
+  const n = pts.length, P = (i) => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  g.beginPath(); g.moveTo(...pts[0]);
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), t = 6; g.bezierCurveTo(b[0] + (c[0] - a[0]) / t, b[1] + (c[1] - a[1]) / t, c[0] - (d[0] - b[0]) / t, c[1] - (d[1] - b[1]) / t, c[0], c[1]); }
+  if (closed) g.closePath();
 }
-document.body.append(out);
-out.toBlob(async (b) => { const s = await fetch('../img/drv.webp', { method: 'PUT', body: b }); window.D = s.status + ' ' + b.size; }, 'image/webp', 0.92);
+const blob = (pts, fill, w = 3.4) => { curve(pts, true); g.fillStyle = fill; g.fill(); if (w) { g.lineWidth = w; g.strokeStyle = INK; g.stroke(); } };
+const pen = (pts, w = 2.4, c = INK) => { curve(pts); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+// a limb as one tapered shape: widths at the top, the joint and the end
+function limb(a, b, c, wa, wb, wc, fill, shade) {
+  const nrm = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; };
+  const n1 = nrm(a, b), n3 = nrm(b, c), n2 = [(n1[0] + n3[0]) / 2, (n1[1] + n3[1]) / 2], o = (p, n, w) => [p[0] + n[0] * w, p[1] + n[1] * w];
+  const L = [o(a, n1, wa), o(b, n2, wb), o(c, n3, wc)], R = [o(c, n3, -wc), o(b, n2, -wb), o(a, n1, -wa)];
+  const trace = () => { g.beginPath(); g.moveTo(...L[0]); g.quadraticCurveTo(...o([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n1, (wa + wb) / 2), ...L[1]); g.lineTo(...L[2]); g.lineTo(...R[0]); g.lineTo(...R[1]); g.lineTo(...R[2]); g.closePath(); }; trace();
+  g.fillStyle = fill; g.fill(); g.save(); g.clip(); g.lineWidth = wb * 1.0; g.strokeStyle = shade; g.beginPath(); g.moveTo(...L[0]); g.lineTo(...L[1]); g.lineTo(...L[2]); g.stroke(); g.restore(); trace();
+  g.lineWidth = 3.4; g.strokeStyle = INK; g.stroke();
+}
+function shoe(p, a) {   // p = ankle, a = tilt
+  g.save(); g.translate(...p); g.rotate(-a);
+  blob([[-8, -3], [7, -4], [12, 3], [23, 6], [26, 12], [23, 14], [-9, 14], [-11, 6]], SHOE, 3.2);
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-10, 10.5); g.lineTo(26, 10.5); g.lineTo(23, 14); g.lineTo(-9, 14); g.fill(); pen([[-10, 10], [25, 10]], 1.8); pen([[7, 1], [11, -1]], 1.6); pen([[11, 4], [15, 1]], 1.6);
+  g.restore();
+}
+function hand(p, a, point) {
+  g.save(); g.translate(...p); g.rotate(-a);
+  if (point) { blob([[-5, -2], [5, -2], [7, 7], [2, 11], [-5, 9]], SKIN, 2.8); blob([[1, 7], [6, 7], [6, 21], [2, 21]], SKIN, 2.6); }
+  else { blob([[-5, -2], [5, -2], [7, 6], [4, 15], [-3, 15], [-6, 7]], SKIN, 2.8); pen([[2, 9], [2, 14]], 1.5); }
+  g.restore();
+}
+function drV(phase, point) {
+  const walk = phase != null, sw = walk ? Math.sin(phase) : 0, TH = 72, SHN = 70;
+  const leg = (s, lift) => { const th = walk ? s * 0.46 : 0, kn = walk ? 0.1 + Math.max(0, lift) * 0.85 : 0.02; return { th, sh: th - kn, kn }; };
+  const near = walk ? leg(sw, Math.cos(phase)) : { th: -0.04, sh: -0.06 }, far = walk ? leg(-sw, -Math.cos(phase)) : { th: 0.13, sh: 0.05 };
+  const reach = (l) => Math.cos(l.th) * TH + Math.cos(l.sh) * SHN, hipY = 334 - Math.max(reach(near), reach(far));
+  const hip = [76, hipY], top = hipY - 112, lean = walk ? 5 : 0, sx = 74 + lean;   // top = shoulder height
+  const drawLeg = (l, dx, c, c2) => { const h = [hip[0] + dx, hip[1]], k = add(h, l.th, TH), a = add(k, l.sh, SHN); shoe(a, walk ? Math.min(0.9, Math.max(-0.35, -l.sh * 0.75)) * -1 : 0); limb(h, k, a, 13, 10.5, 9, c, c2); };
+  const arm = (dx, up, fore, c, pt) => { const s = [sx + dx, top + 11], e = add(s, up, 42), w = add(e, fore, 36); hand(w, fore, pt); limb(s, e, w, 9.5, 8.5, 8, c, FOLD); pen([add(w, fore, -6), add(w, fore, -6)].map((q, i) => add(q, fore + (i ? 1.57 : -1.57), 8)), 1.6); };
+  // far side first
+  if (!point) arm(17, walk ? sw * 0.5 : 0.1, walk ? sw * 0.5 + 0.3 : 0.24, '#e9e5da');
+  drawLeg(far, 6, TROU2, '#1c243a');
+  // the back of the coat, seen behind the legs
+  const hem = hipY + 50, fl = walk ? Math.abs(sw) * 9 : 0;
+  drawLeg(near, -3, TROU, TROU2);
+  // jumper, then the open coat over it
+  blob([[sx - 10, top + 2], [sx + 14, top], [sx + 24, top + 14], [sx + 25, top + 60], [hip[0] + 21, hipY + 6], [hip[0] - 12, hipY + 8], [sx - 16, top + 50]], KNIT);
+  for (let i = 0; i < 3; i++) pen([[hip[0] + 9 + i * 4, hipY - 1], [hip[0] + 9 + i * 4, hipY + 5]], 1.5, KNIT2);
+  blob([[sx + 18, top + 5], [sx + 27, top + 16], [sx + 28, top + 60], [hip[0] + 25 + fl * 0.4, hipY + 12], [hip[0] + 30 + fl, hem - 7], [hip[0] + 21 + fl, hem - 5], [hip[0] + 20, hipY], [sx + 21, top + 50]], '#e9e5da', 3);
+  const coat = [[sx - 4, top - 2], [sx + 7, top + 6], [sx + 11, top + 34], [sx + 9, top + 74], [hip[0] + 8, hipY + 14], [hip[0] + 11 + fl * 0.5, hem], [hip[0] - 8, hem + 4], [hip[0] - 25 - fl, hem - 1], [hip[0] - 21 - fl * 0.4, hipY + 4], [sx - 21, top + 58], [sx - 23, top + 24], [sx - 17, top + 5]];
+  blob(coat, COAT); g.save(); curve(coat, true); g.clip(); g.globalAlpha = .75; blob([[sx - 30, top + 20], [sx - 15, top + 40], [sx - 14, top + 80], [hip[0] - 15 - fl, hem + 8], [hip[0] - 45, hem + 8], [sx - 40, top + 60]], FOLD, 0); g.restore();
+  pen([[sx + 7, top + 6], [sx + 1, top + 20], [sx + 11, top + 36]], 2.4);   // lapel
+  blob([[hip[0] - 13, hipY - 2], [hip[0] + 4, hipY - 3], [hip[0] + 4, hipY + 15], [hip[0] - 12, hipY + 16]], COAT, 2.2);   // pocket
+  // stethoscope
+  pen([[sx - 5, top + 2], [sx + 4, top + 20], [sx + 13, top + 42]], 3.6, '#2c4a6e'); pen([[sx + 16, top + 2], [sx + 19, top + 20], [sx + 13, top + 42], [sx + 14, top + 54]], 3.6, '#2c4a6e');
+  g.fillStyle = '#e8edf2'; g.beginPath(); g.arc(sx + 14, top + 59, 5.4, 0, 7); g.fill(); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke();
+  // head: a young face in three-quarter view
+  const hx = sx + 9 + lean * 0.4, hy = top - 32;
+  blob([[hx - 11, hy + 16], [hx + 5, hy + 20], [hx + 7, top + 4], [hx - 3, top + 11], [hx - 15, top + 3]], SKIN2, 3);
+  blob([[sx - 8, top], [sx + 6, top + 8], [sx + 17, top + 1], [sx + 19, top + 6], [sx + 7, top + 14], [sx - 10, top + 6]], KNIT, 2.8);   // roll neck
+  const face = [[hx - 17, hy - 14], [hx + 4, hy - 22], [hx + 18, hy - 12], [hx + 20, hy - 3], [hx + 25, hy + 6], [hx + 20, hy + 9], [hx + 19, hy + 17], [hx + 10, hy + 26], [hx - 3, hy + 23], [hx - 15, hy + 10]];
+  blob(face, SKIN); g.save(); curve(face, true); g.clip(); g.globalAlpha = .5; blob([[hx - 25, hy - 5], [hx - 9, hy + 6], [hx - 2, hy + 18], [hx + 8, hy + 30], [hx - 25, hy + 30]], SKIN2, 0); g.restore();
+  blob([[hx - 12, hy + 1], [hx - 17, hy - 2], [hx - 20, hy + 4], [hx - 16, hy + 11], [hx - 11, hy + 9]], SKIN, 2.6);   // ear
+  // hair: thick, swept up, a little untidy
+  blob([[hx - 12, hy + 1], [hx - 20, hy - 1], [hx - 25, hy - 14], [hx - 20, hy - 28], [hx - 7, hy - 36], [hx + 6, hy - 34], [hx + 13, hy - 39], [hx + 23, hy - 30], [hx + 24, hy - 19], [hx + 18, hy - 13], [hx + 11, hy - 17], [hx + 1, hy - 15], [hx - 8, hy - 12]], HAIR, 3);
+  pen([[hx - 15, hy - 22], [hx - 3, hy - 28], [hx + 10, hy - 26]], 1.8, '#6b4c47'); pen([[hx + 4, hy - 22], [hx + 14, hy - 27], [hx + 19, hy - 25]], 1.8, '#6b4c47');
+  // glasses, eyes, brow and a small smile
+  g.strokeStyle = INK; g.lineWidth = 2.3;
+  for (const [x, rx] of [[hx + 5, 6.6], [hx + 17, 4]]) { g.beginPath(); g.ellipse(x, hy + 1, rx, 6.8, 0, 0, 7); g.fillStyle = 'rgba(255,250,240,.32)'; g.fill(); g.stroke(); }
+  pen([[hx - 1, hy], [hx - 13, hy - 1]], 2.1);
+  g.fillStyle = INK; for (const x of [hx + 6.5, hx + 17.6]) { g.beginPath(); g.ellipse(x, hy + 1.5, 2, 2.9, 0, 0, 7); g.fill(); }
+  pen([[hx + 1, hy - 9], [hx + 7, hy - 11], [hx + 11, hy - 9]], 2.6, HAIR); pen([[hx + 6, hy + 16], [hx + 12, hy + 18.5], [hx + 17, hy + 15.5]], 2.2);
+  // near arm on top
+  if (point) arm(-9, -0.12, 0.1, COAT); else arm(-10, walk ? -sw * 0.55 : -0.12, walk ? -sw * 0.55 + 0.34 : 0.08, COAT);
+  if (point) arm(13, 1.75, 2.6, COAT, true);
+}
+const frames = [[null], ...Array.from({ length: 12 }, (_, i) => [i / 12 * Math.PI * 2]), [null, true]];
+frames.forEach(([p, pt], i) => { g.setTransform(S, 0, 0, S, i * FW * S, 0); g.save(); g.beginPath(); g.rect(0, 0, FW, FH); g.clip(); drV(p, pt); g.restore(); });
+out.style.width = '100%'; document.body.append(out);
+if (!/look/.test(location.search)) out.toBlob(async (b) => { const s = await fetch('../img/drv.webp', { method: 'PUT', body: b }); window.D = s.status + ' ' + b.size; }, 'image/webp', 0.94);
 </script>

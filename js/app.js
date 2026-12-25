@@ -189,14 +189,6 @@
     });
   }
 
-  // a soft pale clearing in the painting under every product, so trees and rocks never compete with it
-  function clearings() {
-    for (const { x, y } of pins) {
-      const r = PIN * 0.72, g = ctx.createRadialGradient(x, y - PIN * 0.42, r * 0.3, x, y - PIN * 0.42, r);
-      g.addColorStop(0, "rgba(250,246,230,.62)"); g.addColorStop(1, "rgba(250,246,230,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - PIN * 0.42 - r, r * 2, r * 2);
-    }
-  }
-
   // ---------- living layer: glints on the water, gulls, cloud shadows ----------
   function initFx() {
     const fx = $('fx'), FS = 0.4, f = fx.getContext('2d'), R = rng(5);
@@ -226,6 +218,11 @@
     if (e.sourceEvent && e.sourceEvent.type !== 'wheel') follow = false;   // the person is looking around
     apply(e.transform);
   });
+  // the map can be dragged at any distance, the whole-island view included; it just cannot be lost off the screen
+  zoom.constrain((t) => {
+    const bb = BB || [0, 0, W, H], k = t.k, hold = (v, a, b, size) => Math.max(size * 0.3 - b * k, Math.min(size * 0.7 - a * k, v));
+    return d3.zoomIdentity.translate(hold(t.x, bb[0], bb[2], innerWidth), hold(t.y, bb[1], bb[3], innerHeight)).scale(k);
+  });
   let lastK = 0, vs = 1;
   function apply(t) {
     cur = t;
@@ -250,7 +247,7 @@
   function measure() {
     const bb = BB || [0, 0, W, H], [, , aw, ah] = area();
     fit = Math.min(aw / (bb[2] - bb[0]), ah / (bb[3] - bb[1]));
-    zoom.scaleExtent([fit * 0.8, fit * 6]).translateExtent([[-W * 0.1, -H * 0.1], [W * 1.1, H * 1.1]]);
+    zoom.scaleExtent([fit * 0.8, fit * 6]);
   }
   const overview = () => { const bb = BB || [0, 0, W, H], [l, t, aw, ah] = area(); return d3.zoomIdentity.translate(l + aw / 2 - (bb[0] + bb[2]) / 2 * fit, t + ah / 2 - (bb[1] + bb[3]) / 2 * fit).scale(fit); };
   function focusPoint() {   // where on screen Dr. V should sit
@@ -279,8 +276,8 @@
   $('zout').onclick = () => zt().call(zoom.scaleBy, 1 / 1.6);
   if ($('zreset')) $('zreset').onclick = () => { follow = false; zt(700).call(zoom.transform, overview()); };
 
-  // ---------- Dr. V: 13 rendered frames (standing, then 12 steps of a walk), so his legs and arms really swing ----------
-  const SW_ = 162, SH_ = 360;
+  // ---------- Dr. V: 14 drawn frames: standing, 12 steps of a walk, and pointing ----------
+  const SW_ = 324, SH_ = 720;
   const drawDrV = (c, f) => { c.clearRect(0, 0, SW_, SH_); if (DRV.naturalWidth) c.drawImage(DRV, (f == null ? 0 : f + 1) * SW_, 0, SW_, SH_, 0, 0, SW_, SH_); };
   const V = { x: 0, y: 0, path: null, pin: null, region: -1, el: null, cv: null, speed: 0, phase: 0, frame: -1 };
   const keys = new Set();
@@ -388,7 +385,7 @@
       const r = regionAtPx(V.x, V.y);
       if (r >= 0 && r !== V.region && !V.path) enterLand();   // lands he only dashes through stay quiet
       if (ms - nearT > 250) { nearT = ms; updateChart(); }
-    } else if (V.frame !== -1) { V.frame = -1; V.phase = 0; drawDrV(V.cv.getContext('2d'), null); }
+    } else if (V.frame !== -1) { V.frame = -1; V.phase = 0; drawDrV(V.cv.getContext('2d'), tour ? 12 : null); }
     if (follow && moved > 0 && !V.path) {
       const to = onScreenAt(V.x, V.y - 30, cur.k);
       d3.select(vp).call(zoom.transform, d3.zoomIdentity.translate(cur.x + (to.x - cur.x) * 0.1, cur.y + (to.y - cur.y) * 0.1).scale(cur.k));
@@ -424,7 +421,7 @@
     b.querySelector('.ch').textContent = `Dr. V in ${reg.name}`; b.querySelector('.nm').textContent = say;
     b.classList.add('show'); clearTimeout(bannerT);
     const hide = (ms) => { clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms); };
-    hide(8000);
+    hide(12000);
     if (voice && voice.on) voice.say(say, () => hide(1500), `land-${reg.id}`);
   }
 
@@ -482,7 +479,8 @@
     closeCard(); closeJournal(); $('banner').classList.remove('show'); $('toast').classList.remove('show');
     clearTimeout(tourT); keys.clear(); V.path = null; V.pin = null; target.style.display = 'none';
     [V.x, V.y] = beside(pins.find((q) => q.p.id === 'colgate')); V.region = regionAtPx(V.x, V.y); heard.add(V.region); moveEl();   // he is standing at the bathroom sink
-    tour = { i: -1 }; playing = true; showStoryBtn();
+    tour = { i: -1 }; V.el.classList.remove('left'); drawDrV(V.cv.getContext('2d'), 12);   // pointing at the toothpaste
+    playing = true; showStoryBtn();
     storyEl.querySelector('.skip').style.display = ''; storyEl.querySelector('.skip').textContent = 'Skip'; storyEl.querySelector('.skip').onclick = endTour;
     storyEl.querySelector('.next').onclick = nextLine; storyEl.classList.add('show');
     zt(1100).call(zoom.transform, onScreenAt(V.x, V.y - 40, fit * (small() ? 3 : 1.9)));
@@ -499,7 +497,7 @@
   }
   function endTour() {
     if (!tour) return;
-    tour = null; clearTimeout(tourT); storyEl.classList.remove('show'); showStoryBtn();
+    tour = null; drawDrV(V.cv.getContext('2d'), null); clearTimeout(tourT); storyEl.classList.remove('show'); showStoryBtn();
     window.HPM_VOICE && window.HPM_VOICE.stop();
     if (!small()) zt(900).call(zoom.transform, overview());
     toast('The island is yours. Click any product.');
@@ -545,6 +543,7 @@
     card.classList.remove('open'); card.setAttribute('aria-hidden', 'true');
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
     document.body.classList.remove('carded');
+    if (playing && small()) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // on a phone, back to the middle, clear of his line
   }
 
   // ---------- the big picture: all products lined up in charts (js/big.js) ----------
@@ -623,7 +622,7 @@
       if (x1 > x0) { BB = [x0 - 24, y0 - 30, x1 + 24, y1 + 16]; measure(); d3.select(vp).call(zoom.transform, overview()); } }   // frame the island itself, not the whole sea
     // a clean atlas: land, water and products only
     drawDrV(document.getElementById('avc').getContext('2d'), null);
-    readGround(); placeThings(); clearings(); initFx(); placeDrV(); buildChart(); updateChart();
+    readGround(); placeThings(); initFx(); placeDrV(); buildChart(); updateChart();
     console.info(`map ready in ${Math.round(performance.now() - t0)} ms`);
     loading.textContent = 'Meet Dr. V →';
     startBtn.disabled = false; startBtn.onclick = () => begin(true);
