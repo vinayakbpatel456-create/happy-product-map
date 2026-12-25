@@ -127,7 +127,7 @@
   const pins = [];
   let start = [W * 0.1, H * 0.4];
   const LABEL_PX = () => Math.max(8.5, Math.min(17, fit * 28));
-  const PIN = 98, DOC = 156;   // map units: how tall a product and Dr. V stand on the ground
+  const PIN = 98, DOC = 106;   // map units: how tall a product and Dr. V stand on the ground
   function placeThings() {
     const pinH = PIN, font = 26, boxes = regions.map(() => []);
     // how deep inside its land each spot is (distance to the nearest coast or river)
@@ -334,8 +334,8 @@
   function goTo(pin) {
     if (!playing) return;
     if (tour) endTour();   // clicking a product leaves her hello
-    openCard(pin); visit(pin);   // the notes open at once; she dashes over while you start reading
-    if (Math.hypot(pin.x - V.x, pin.y - V.y) > 100) walkTo(...beside(pin), pin); else { bringIntoView(pin.x, pin.y); enterLand(); }
+    hushLand(); openCard(pin); visit(pin);   // the notes open at once; she dashes over while you start reading
+    if (Math.hypot(pin.x - V.x, pin.y - V.y) > 100) walkTo(...beside(pin), pin); else { bringIntoView(pin.x, pin.y); landLine(pin); }
   }
 
   const WALK = 340, RUN = 620;
@@ -383,7 +383,7 @@
       for (const pin of pins) { const d = Math.hypot(pin.x - V.x, pin.y - V.y); if (d < nd) { nd = d; near = pin; } }
       if (near !== V.near) { if (V.near) V.near.el.classList.remove("near"); if (near) near.el.classList.add("near"); V.near = near; }
       const r = regionAtPx(V.x, V.y);
-      if (r >= 0 && r !== V.region && !V.path) enterLand();   // lands she only dashes through stay quiet
+      if (r >= 0) V.region = r;   // walking into a land is silent: only a click on a product there makes her speak
       if (ms - nearT > 250) { nearT = ms; updateChart(); }
     } else if (V.frame !== -1) { V.frame = -1; V.phase = 0; drawDrV(V.cv.getContext('2d'), tour ? 12 : null); }
     if (follow && moved > 0 && !V.path) {
@@ -395,10 +395,11 @@
     const pin = V.pin;
     V.path = null; V.pin = null; V.speed = 0; target.style.display = 'none';
     if (pin) V.el.classList.toggle('left', pin.x < V.x);   // she turns to look at it
-    enterLand();
+    if (pin) landLine(pin);
   }
 
   // ---------- visits, banners, toasts ----------
+  let finale = null;
   function visit(pin) {
     const { p, el } = pin;
     if (found.has(p.id)) return;
@@ -406,16 +407,18 @@
     el.classList.add('seen');
     toast(`Field notes added: ${esc(p.name)} · ${found.size}/${products.length} visited`);
     updateCount(); updateChart();
-    if (found.size === products.length) setTimeout(() => story(['That’s every land on the map, from the bathroom shelf to the open road. The products that last solve a real need, earn trust, and give people a story to pass on.'], null, 'Every product visited'), 900);
+    if (found.size === products.length) finale = () => story(['That’s every land on the map, from the bathroom shelf to the open road. The products that last solve a real need, earn trust, and give people a story to pass on.'], null, 'Every product visited');   // waits until the card is closed
   }
   function updateCount() { $('count').textContent = found.size; $('total').textContent = products.length; if ($('journal').classList.contains('open')) renderJournal(); }
   let toastT;
   function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
-  // the first time you enter a land, she says one line about it: heard if the voice is on, always there to read
+  // the first time you open a product in a land, she says one line about that land and no other: heard if the voice is on, always there to read
   let bannerT; const heard = new Set();
-  function enterLand() {
-    const r = regionAtPx(V.x, V.y); if (r < 0 || r === V.region) return;
-    V.region = r; const reg = regions[r], say = window.HPM.landLines[reg.id], b = $('banner'), voice = window.HPM_VOICE;
+  // opening another product stops whatever she was saying
+  function hushLand() { clearTimeout(bannerT); $('banner').classList.remove('show'); window.HPM_VOICE && window.HPM_VOICE.stop(); }
+  function landLine(pin) {
+    if (openPin !== pin) return;   // the card was closed or changed while she was on her way
+    const r = pin.ri, reg = regions[r], say = window.HPM.landLines[reg.id], b = $('banner'), voice = window.HPM_VOICE;
     if (heard.has(r) || !say) return;
     heard.add(r);
     b.querySelector('.ch').textContent = `Dr. V in ${reg.name}`; b.querySelector('.nm').textContent = say;
@@ -508,6 +511,12 @@
   // ---------- card ----------
   // one need, two answers: both products side by side, the one on this card marked
   const two = (p) => { const w = window.HPM.world[p.id]; if (!w) return ""; return `<div class="two"><h4>${esc(w.q)}</h4><div>${w.a.map(([id, t, s]) => `<figure class="${id === p.id ? "me" : ""}">${picture(products.find((x) => x.id === id))}<figcaption><b>${esc(t)}</b>${esc(s)}</figcaption></figure>`).join("")}</div></div>`; };
+  // the line people remember from the ads (js/lines.js), or a plain sentence where no line could be confirmed
+  const adLine = (p) => {
+    const l = window.HPM.lines[p.id]; if (!l) return `<p class="one">${esc(p.one)}</p>`;
+    const [say, means, when, from, url] = l;
+    return `<div class="ad"><b>From the ad</b><q>${esc(say)}</q>${means ? `<p>${esc(means)}</p>` : ''}<small>${when ? esc(when) + ' · ' : ''}<a href="${esc(url)}" target="_blank" rel="noopener">${esc(from)}</a></small></div>`;
+  };
   const card = $('card');
   let openPin = null;
   function openCard(pin) {
@@ -522,7 +531,7 @@
       <span class="region"><i style="background:${reg.color}"></i>${esc(reg.name)}</span>
       <div class="hero">${picture(p)}<h2>${esc(p.name)}</h2></div>
       <p class="by">${esc(p.brand)} · ${when}</p>
-      <p class="one">${esc(p.one)}</p>
+      ${adLine(p)}
       ${window.HPM.uses[p.id] ? `<p class="use"><b>What it’s for</b>${esc(window.HPM.uses[p.id])}</p>` : ""}
       ${two(p)}
       <p class="wintag">Why it won: <b>${esc(p.win)}</b> · ${esc(winTypes[p.win])}</p>
@@ -543,6 +552,7 @@
     card.classList.remove('open'); card.setAttribute('aria-hidden', 'true');
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
     document.body.classList.remove('carded');
+    if (finale) { const f = finale; finale = null; f(); }
     if (playing && small()) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // on a phone, back to the middle, clear of her line
   }
 

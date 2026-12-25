@@ -7,11 +7,12 @@
 <meta name="description" content="Everyday products, mapped by category and walked by Dr. V, the product doctor: what made each product win and the marketing that kept it on shelves.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&text=VPvp.&display=swap" rel="stylesheet"><!-- only for the VP logo -->
 <style>
   :root {
     --ink: #1f2430; --muted: #5d6473; --paper: #fbf9f4; --line: rgba(31,36,48,.14); --ocean: #166ca4; --accent: #d9562b; --sun: #f2c94c;
-    --serif: 'Instrument Serif', Georgia, serif; --sans: 'Inter', system-ui, sans-serif;
+    --sans: 'Open Sans', 'Segoe UI', Arial, sans-serif;
     --shadow: 0 10px 30px rgba(10,25,50,.22), 0 2px 6px rgba(10,25,50,.12);
   }
   * { box-sizing: border-box; }
@@ -27,7 +28,7 @@
   /* Land names: small clean capitals, like a printed atlas */
   .rlabel { position: absolute; transform: translate(-50%, -50%) scale(var(--ls, 1)); pointer-events: none; text-align: center; z-index: 4000;
     font-family: var(--sans); font-weight: 700; font-size: 30px; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; color: #fffdf4; -webkit-text-stroke: 5px rgba(38,34,26,.85); paint-order: stroke fill; }
-  .rlabel small { display: block; font-family: var(--serif); font-weight: 400; font-size: 30px; letter-spacing: 0; line-height: 1; opacity: .95; }
+  .rlabel small { display: block; font-weight: 600; font-size: 24px; letter-spacing: 0; line-height: 1.1; opacity: .95; }
 
   /* Products */
   .pin { position: absolute; width: 84px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -57,7 +58,7 @@
   /* Dr. V: rendered frames, one per step of her walk */
   #drv { position: absolute; width: 36px; height: 80px; transform: translate(-50%, -100%) scale(var(--vs, 1)); transform-origin: 50% 100%; pointer-events: none; z-index: 2; }
   #drv::before { content: ''; position: absolute; left: -5px; right: -5px; bottom: -5px; height: 12px; border-radius: 50%; background: rgba(30,28,22,.38); }
-  #drv::after { content: 'Dr. V'; position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 8px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+  #drv::after { content: 'Dr. V'; position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 7px; font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
   #drv canvas, #story .av canvas { width: 100%; height: 100%; display: block; position: relative; }
   #drv.left canvas { transform: scaleX(-1); }
   #target { position: absolute; width: 22px; height: 10px; border: 2.5px solid #fff; border-radius: 50%; transform: translate(-50%, -50%) scale(var(--ps, 1)); pointer-events: none; display: none; box-shadow: 0 0 0 1.5px rgba(0,0,0,.25); }
@@ -74,20 +75,20 @@
   #chart circle { opacity: .3; cursor: pointer; transition: opacity .2s; }
   #chart circle.seen { opacity: .95; stroke: var(--ink); stroke-width: .8; }
   #chart circle.dim { opacity: .07; }
-  #chart .cn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif); font-size: 15px; line-height: 1.1; min-height: 19px; margin: 2px 2px 0; }
+  #chart .cn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 13px; line-height: 1.3; min-height: 19px; margin: 2px 2px 0; }
 
   /* Vinayak's mark */
   /* the signature: no box, sits quietly on the sea and never moves when the map zooms */
   #mark { position: fixed; right: 26px; top: 20px; z-index: 3; display: block; filter: none; }
   #mark svg { width: 56px; height: 40px; display: block; overflow: visible; }
-  #mark text { paint-order: stroke; stroke: rgba(251,249,244,.75); stroke-width: 4px; font-family: var(--serif); font-size: 30px; fill: var(--ink); letter-spacing: -.5px; }
+  #mark text { paint-order: stroke; stroke: rgba(251,249,244,.75); stroke-width: 4px; font-family: 'Instrument Serif', Georgia, serif; font-size: 30px; fill: var(--ink); letter-spacing: -.5px; }
   #mark .arrow { fill: none; stroke: #ff6b35; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
   #mark:hover .arrow { transform: translate(1.5px, -1.5px); }
 
   /* Header and controls */
   #brand { position: fixed; left: 22px; top: 16px; pointer-events: none; z-index: 3; color: #fdfaf0; }
   #brand h1, #brand p, #hint { text-shadow: 0 1px 6px rgba(12,38,62,.65); }
-  #brand h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; }
+  #brand h1 { margin: 0; font-weight: 700; font-size: 29px; line-height: 1.15; }
   #brand p { margin: 6px 0 0; font-size: 13px; font-weight: 500; opacity: .92; }
   #hud { position: fixed; left: 22px; top: 86px; display: flex; gap: 8px; z-index: 3; flex-wrap: wrap; }
   .pill { border: 0; background: var(--paper); border-radius: 999px; padding: 8px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); }
@@ -99,7 +100,7 @@
   /* zoomed in: keep only the title and buttons, smaller, so the map stays visible */
   #brand h1, #brand p, #hud, #hint, #chart { transition: opacity .35s, transform .35s, font-size .35s, top .35s; }
   body.zoomed #brand p, body.zoomed #hint { opacity: 0; }
-  body.zoomed #brand h1 { font-size: 22px; }
+  body.zoomed #brand h1 { font-size: 19px; }
   body.zoomed #hud { top: 46px; gap: 6px; } body.zoomed .pill { font-size: 12px; padding: 6px 11px; }
   body.zoomed #chart { opacity: 0; pointer-events: none; transform: translateY(16px); }
   #hint { position: fixed; left: 24px; top: 132px; font-size: 12px; color: #fdfaf0; opacity: .95; z-index: 3; pointer-events: none; }
@@ -122,7 +123,7 @@
     background: var(--paper); border-radius: 14px; padding: 12px 24px 14px; box-shadow: var(--shadow); width: max-content; max-width: min(440px, calc(100vw - 28px)); }
   #banner.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: opacity .3s, transform .3s, left .3s; }
   #banner .ch { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-  #banner .nm { font-family: var(--serif); font-size: 25px; line-height: 1.18; margin-top: 3px; text-wrap: balance; }
+  #banner .nm { font-weight: 600; font-size: 19px; line-height: 1.4; margin-top: 3px; text-wrap: balance; }
   @media (min-width: 1000px) { body.carded #banner, body.carded #toast { left: calc(50% - 156px); } }   /* clear of the open card */
   #toast { position: fixed; left: 50%; bottom: 142px; transform: translate(-50%, 20px); opacity: 0; transition: all .3s; z-index: 4; pointer-events: none;
     background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow); }
@@ -134,7 +135,7 @@
   #story .av { position: absolute; left: 22px; bottom: 14px; width: 40px; height: 89px; }
 
   #story .who { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-  #story .say { font-family: var(--serif); font-size: 22px; line-height: 1.3; margin: 4px 0 12px; }
+  #story .say { font-weight: 500; font-size: 18px; line-height: 1.5; margin: 4px 0 12px; }
   #story .row { display: flex; gap: 8px; justify-content: flex-end; }
   #story .row button { border: 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
   #story .row .skip { background: transparent; color: var(--muted); }
@@ -144,7 +145,7 @@
   #title.gone { opacity: 0; pointer-events: none; }
   #title .box { width: min(560px, 100%); background: var(--paper); border-radius: 20px; box-shadow: var(--shadow); padding: 34px 38px 30px; }
   #title .kick { font-size: 11.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
-  #title h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 7vw, 58px); line-height: 1; margin: 10px 0 14px; }
+  #title h2 { font-weight: 700; font-size: clamp(32px, 5.4vw, 44px); line-height: 1.12; margin: 10px 0 14px; }
   #title p { font-size: 16px; line-height: 1.6; color: #3a4150; margin: 0 0 22px; }
   #title .meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   #title .by { font-size: 13px; color: var(--muted); }
@@ -163,9 +164,13 @@
   #card .region i { width: 10px; height: 10px; border-radius: 50%; }
   #card .hero { display: flex; gap: 14px; align-items: flex-end; margin: 14px 0 4px; }
   #card .hero img { width: 150px; height: 150px; flex: none; margin: -8px 0 -6px -8px; }
-  #card h2 { font-family: var(--serif); font-weight: 400; font-size: 38px; line-height: 1; margin: 0; }
+  #card h2 { font-weight: 700; font-size: 27px; line-height: 1.2; margin: 0; }
   #card .by { font-size: 13.5px; color: var(--muted); margin: 8px 0 18px; }
-  #card .one { font-family: var(--serif); font-style: italic; font-size: 24px; line-height: 1.25; margin: 0 0 10px; }
+  #card .one { font-size: 18px; font-weight: 600; line-height: 1.4; margin: 0 0 14px; }
+  #card .ad { border-left: 4px solid var(--accent); padding: 2px 0 2px 14px; margin: 0 0 18px; }
+  #card .ad b { display: block; font-size: 12px; font-weight: 600; color: var(--accent); }
+  #card .ad q { display: block; font-size: 23px; font-weight: 700; line-height: 1.3; margin: 2px 0 4px; quotes: '“' '”'; text-wrap: balance; }
+  #card .ad p { font-size: 15.5px; line-height: 1.45; margin: 0 0 3px; } #card .ad small { font-size: 12.5px; color: var(--muted); } #card .ad a { color: inherit; }
   #card .use { font-size: 15.5px; line-height: 1.45; margin: 0 0 16px; background: #f1ece0; border-radius: 12px; padding: 11px 14px; } #card .use b { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
   #card .two { margin: 0 0 18px; } #card .two > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   #card .two figure { margin: 0; padding: 10px; border-radius: 12px; border: 1px solid var(--line); text-align: center; background: #fff; } #card .two figure.me { border: 2px solid var(--accent); }
@@ -186,7 +191,7 @@
   #journal { position: fixed; left: 18px; top: 18px; bottom: 76px; width: min(390px, calc(100vw - 32px)); background: var(--paper); border-radius: 18px;
     box-shadow: var(--shadow); overflow-y: auto; padding: 24px 26px; transform: translateX(calc(-100% - 40px)); transition: transform .35s cubic-bezier(.2,.8,.2,1); z-index: 5; }
   #journal.open { transform: none; }
-  #journal h2 { font-family: var(--serif); font-weight: 400; font-size: 34px; margin: 0 0 4px; }
+  #journal h2 { font-weight: 700; font-size: 26px; line-height: 1.2; margin: 0 0 4px; }
   #journal .sub { font-size: 13.5px; line-height: 1.5; margin: 0 0 12px; color: var(--muted); }
   #journal .bar { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(31,36,48,.1); margin: 0 0 18px; }
   #journal .bar i { display: block; height: 100%; background: var(--accent); }
@@ -198,19 +203,19 @@
   #journal .items button { border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
   #journal .items button.seen { background: var(--ink); color: #fff; border-color: var(--ink); }
   #journal .about { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.6; color: #3a4150; }
-  #journal .about h3 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 6px; color: var(--ink); }
+  #journal .about h3 { font-weight: 700; font-size: 18px; margin: 0 0 6px; color: var(--ink); }
   #journal .reset { margin-top: 8px; font-size: 12px; background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 0; color: var(--muted); }
 
   @media (max-width: 700px) {
-    #brand { left: 14px; top: 12px; } #brand h1 { font-size: 26px; } #brand p { display: none; }
+    #brand { left: 14px; top: 12px; } #brand h1 { font-size: 21px; } #brand p { display: none; }
     #hud { top: 50px; left: 12px; } .pill { font-size: 12.5px; padding: 7px 12px; } #hint { display: none; } #nextBtn { display: none; }
     #zoomctl { right: 14px; bottom: 18px; gap: 8px; } #zoomctl button { width: 44px; height: 44px; } #mark { right: 14px; top: 12px; } #mark svg { width: 44px; height: 32px; } #chart { display: none; }
     #card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 68vh; transform: translateY(calc(100% + 30px)); padding: 20px; }
     #journal { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 75vh; transform: translateY(calc(100% + 30px)); padding: 20px; }
     #filters { display: none; }
-    #story { bottom: 14px; padding-left: 70px; } #story .av { left: 16px; } #story .say { font-size: 19px; }
+    #story { bottom: 14px; padding-left: 70px; } #story .av { left: 16px; } #story .say { font-size: 16.5px; }
     #toast { bottom: 18px; }
-    #banner { top: 112px; bottom: auto; padding: 9px 16px 10px; } #banner .nm { font-size: 20px; }
+    #banner { top: 112px; bottom: auto; padding: 9px 16px 10px; } #banner .nm { font-size: 16.5px; }
     #title .box { padding: 26px 22px 22px; }
   }
   /* The big picture: all products lined up to answer a question */
@@ -220,7 +225,7 @@
   #big .kick { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
   #big .tabs { display: flex; gap: 6px; } #big .tabs button { border: 0; background: rgba(31,36,48,.07); border-radius: 999px; padding: 8px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   #big .tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-  #big h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.05; margin: 14px 0 6px; }
+  #big h2 { font-weight: 700; font-size: clamp(23px, 2.7vw, 34px); line-height: 1.2; margin: 14px 0 6px; }
   #big .s { font-size: 15.5px; line-height: 1.5; color: #3a4150; margin: 0 0 14px; max-width: 74ch; }
   #big .n { font-size: 12px; line-height: 1.45; color: var(--muted); margin: 10px 0 0; }
   #big .stage { position: relative; flex: 1; min-height: 0; }
@@ -231,7 +236,7 @@
   #big .ax { position: absolute; font-size: 12px; font-weight: 600; color: var(--ink); } #big .v, #big .h { position: absolute; background: rgba(31,36,48,.2); } #big .v { width: 1px; } #big .h { height: 1px; left: 0; }
   #big .tip { position: absolute; z-index: 3; background: var(--ink); color: #fff; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; pointer-events: none; opacity: 0; white-space: nowrap; } #big .tip.on { opacity: 1; } #big .tip b { display: block; font-size: 13.5px; }
   #chart .more { width: 100%; border: 0; background: var(--ink); color: #fff; border-radius: 4px; padding: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; cursor: pointer; } #chart.min .more { display: none; }
-  @media (max-width: 700px) { #big { padding: 12px 14px 10px; } #big .kick { display: none; } #big .tabs button { font-size: 12.5px; padding: 8px 11px; } #big .s { font-size: 13.5px; line-height: 1.42; margin-bottom: 10px; } #big h2 { font-size: 28px; margin: 10px 0 4px; } #big .n { font-size: 10.5px; margin-top: 6px; } }
+  @media (max-width: 700px) { #big { padding: 12px 14px 10px; } #big .kick { display: none; } #big .tabs button { font-size: 12.5px; padding: 8px 11px; } #big .s { font-size: 13.5px; line-height: 1.42; margin-bottom: 10px; } #big h2 { font-size: 22px; margin: 10px 0 4px; } #big .n { font-size: 10.5px; margin-top: 6px; } }
   @media (prefers-reduced-motion: reduce) { #big .u { transition: none; } }
   @media (prefers-reduced-motion: reduce) { #card, #journal { transition: none; } }
 </style>
@@ -295,6 +300,7 @@
   <script src="js/sources.js"></script>
   <script src="js/products.js"></script>
   <script src="js/uses.js"></script>
+  <script src="js/lines.js"></script>
   <script src="js/story.js"></script>
   <script src="js/music.js"></script>
   <script src="js/voice.js"></script>
