@@ -437,7 +437,8 @@
         ${products.map((p) => { const [x, y] = pos(p); return `<circle data-id="${p.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" fill="${regions[regionIndex[p.region]].color}"/>`; }).join('')}
         <rect id="chartSel" width="16" height="16" rx="2" fill="none" stroke="#e5398b" stroke-width="2" style="display:none"/>
       </svg>
-      <div class="cn" id="chartName"></div>`;
+      <div class="cn" id="chartName"></div><button class="more">See all 100 products</button>`;
+    chart.querySelector('.more').onclick = openBig;
     chart.querySelectorAll('circle').forEach((c) => c.addEventListener('click', () => { const pin = pins.find((q) => q.p.id === c.dataset.id); if (pin) goTo(pin); }));
     chart._pos = pos;
     const setMin = (m) => { chart.classList.toggle('min', m); chart.querySelector('.cx').textContent = m ? '+' : '–'; chart.querySelector('.cx').setAttribute('aria-label', m ? 'Show the chart' : 'Hide the chart'); localStorage.setItem('hpm.chart', m ? 'min' : ''); measure(); if (!playing) d3.select(vp).call(zoom.transform, overview()); };
@@ -533,10 +534,10 @@
       <h4>Dr. V’s lesson</h4>
       <p class="lesson">${esc(p.lesson)}</p>
       <ul class="src">${p.sources.map((s) => `<li>Source: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('')}</ul>
-      ${p.verified ? '' : '<p class="check">Field notes are first-pass figures, still being checked against the sources.</p>'}`;
+      <p class="check">Launch year and sales checked against these pages in December 2026. The story and the lesson are our own reading.</p>`;
     card.querySelector('.x').onclick = closeCard;
     card.classList.add('open'); card.setAttribute('aria-hidden', 'false');
-    if (small()) $('banner').classList.remove('show');
+    $('banner').classList.remove('show');
     if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // slide him and the product into the part of the map the card leaves free
     card.scrollTop = 0;
     updateChart(pin);
@@ -547,6 +548,10 @@
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
     if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // bring Dr. V back to the middle
   }
+
+  // ---------- the big picture: all products lined up in charts (js/big.js) ----------
+  function openBig() { if (tour) endTour(); closeCard(); closeJournal(); window.HPM_BIG.open((id) => { const pin = pins.find((q) => q.p.id === id); if (pin) goTo(pin); }); }
+  $('bigBtn').onclick = openBig;
 
   // ---------- field journal ----------
   const journal = $('journal');
@@ -565,9 +570,8 @@
       <div class="about">
         <h3>About this research</h3>
         <p>The map is split into eleven lands, one for each kind of product, from the bathroom shelf to the open road. They are laid out in the order of an ordinary day. Each card shows what made the product win and the marketing that kept it on shelves.</p>
-        <p>Each product is tagged with the one main reason it won: Trust, Ease, Design, Community, Innovation or Reach. The chart on the water places every product by need versus want and by how often it is used. Those positions are first-pass judgements, not measured data.</p>
-        <p>Figures come from public sources such as company reports and Wikipedia, and are being checked one by one. Where a company does not publish a number, the card says so.</p>
-        <p><b>Vinayak’s notes:</b> personal learnings are coming in the next chapter of this project.</p>
+        <p>Each product is tagged with the one main reason it won: Trust, Ease, Design, Community, Innovation or Reach. The chart on the water places every product by need versus want and by how often it is used. Those positions are judgements, not measured data.</p>
+        <p>Launch years and sales figures were checked in December 2026 against the pages linked on each card: Wikipedia, company sites and news reports. Where no figure could be confirmed, the card says so.</p>
         <button class="reset">Start the journey again (forget my visits)</button>
       </div>`;
     journal.querySelector('.x').onclick = closeJournal;

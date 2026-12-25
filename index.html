@@ -212,7 +212,7 @@
 
   @media (max-width: 700px) {
     #brand { left: 14px; top: 12px; } #brand h1 { font-size: 26px; } #brand p { display: none; }
-    #hud { top: 50px; left: 12px; } .pill { font-size: 12.5px; padding: 7px 12px; } #hint { display: none; }
+    #hud { top: 50px; left: 12px; } .pill { font-size: 12.5px; padding: 7px 12px; } #hint { display: none; } #nextBtn { display: none; }
     #zoomctl { right: 14px; bottom: 18px; gap: 8px; } #zoomctl button { width: 44px; height: 44px; } #mark { right: 14px; top: 12px; } #mark svg { width: 44px; height: 32px; } #chart { display: none; }
     #card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 68vh; transform: translateY(calc(100% + 30px)); padding: 20px; }
     #journal { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 75vh; transform: translateY(calc(100% + 30px)); padding: 20px; }
@@ -222,6 +222,27 @@
     #banner { top: 96px; padding: 7px 16px 8px; } #banner .intro { display: none; } #banner .nm { font-size: 22px; }
     #title .box { padding: 26px 22px 22px; }
   }
+  /* The big picture: all products lined up to answer a question */
+  #big { position: fixed; inset: 0; z-index: 7; background: var(--paper); padding: 20px 32px 14px; display: flex; flex-direction: column; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
+  #big.open { visibility: visible; opacity: 1; transition: opacity .3s; }
+  #big .bar { display: flex; align-items: center; gap: 18px; padding-right: 44px; flex-wrap: wrap; }
+  #big .kick { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  #big .tabs { display: flex; gap: 6px; } #big .tabs button { border: 0; background: rgba(31,36,48,.07); border-radius: 999px; padding: 8px 15px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  #big .tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  #big h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.05; margin: 14px 0 6px; }
+  #big .s { font-size: 15.5px; line-height: 1.5; color: #3a4150; margin: 0 0 14px; max-width: 74ch; }
+  #big .n { font-size: 12px; line-height: 1.45; color: var(--muted); margin: 10px 0 0; }
+  #big .stage { position: relative; flex: 1; min-height: 0; }
+  #big .u { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; transition: left .8s cubic-bezier(.3,.7,.2,1), top .8s cubic-bezier(.3,.7,.2,1), width .6s, height .6s, opacity .4s; }
+  #big .u img { width: 100%; height: 100%; display: block; object-fit: contain; transition: transform .15s; } #big .u:hover, #big .u:focus-visible { z-index: 2; } #big .u:hover img, #big .u:focus-visible img { transform: scale(1.25); }
+  #big .g { position: absolute; border-top: 1.5px solid var(--ink); padding-top: 7px; font-size: 14px; text-align: center; } #big .g span { color: var(--muted); } #big .g small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  #big .g.row { border: 0; padding: 0; font-size: 13px; }
+  #big .ax { position: absolute; font-size: 12px; font-weight: 600; color: var(--ink); } #big .v, #big .h { position: absolute; background: rgba(31,36,48,.2); } #big .v { width: 1px; } #big .h { height: 1px; left: 0; }
+  #big .tip { position: absolute; z-index: 3; background: var(--ink); color: #fff; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; pointer-events: none; opacity: 0; white-space: nowrap; } #big .tip.on { opacity: 1; } #big .tip b { display: block; font-size: 13.5px; }
+  #chart .more { width: 100%; border: 0; background: var(--ink); color: #fff; border-radius: 4px; padding: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; cursor: pointer; } #chart.min .more { display: none; }
+  @media (max-width: 700px) { #big { padding: 12px 14px 10px; } #big .kick { display: none; } #big .tabs button { font-size: 12.5px; padding: 8px 11px; } #big .s { font-size: 13.5px; line-height: 1.42; margin-bottom: 10px; } #big h2 { font-size: 28px; margin: 10px 0 4px; } #big .n { font-size: 10.5px; margin-top: 6px; } }
+  @media (min-width: 1200px) { #banner { left: auto; right: 104px; max-width: 390px; transform: translate(0, -180px); } #banner.show { transform: none; } }   /* clear of the buttons */
+  @media (prefers-reduced-motion: reduce) { #big .u { transition: none; } }
   @media (prefers-reduced-motion: reduce) { #card, #journal { transition: none; } }
 </style>
 </head>
@@ -241,6 +262,7 @@
   <div id="hud">
     <button class="pill" id="journalBtn">Field Journal · <b id="count">0</b>/<span id="total">0</span> visited</button>
     <button class="pill go" id="storyBtn">▶ Dr. V’s story</button>
+    <button class="pill" id="bigBtn">The big picture</button>
     <button class="pill" id="nextBtn">Next stop →</button>
     <button class="pill" id="voiceBtn" aria-pressed="true" title="Hear Dr. V tell his journey"><span class="ic">◉</span> <span class="lb">Voice on</span></button>
     <button class="pill" id="musicBtn" aria-pressed="false" title="Music: House of the Rising Sun (traditional), our own arrangement"><span class="ic">♪</span> <span class="lb">Music off</span></button>
@@ -264,6 +286,7 @@
   </div>
 
   <aside id="card" aria-hidden="true"></aside>
+  <section id="big" aria-hidden="true" aria-label="The big picture: all 100 products in charts"></section>
   <aside id="journal" aria-hidden="true"></aside>
 
   <div id="title">
@@ -280,11 +303,13 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="js/sources.js"></script>
   <script src="js/products.js"></script>
   <script src="js/uses.js"></script>
   <script src="js/story.js"></script>
   <script src="js/music.js"></script>
   <script src="js/voice.js"></script>
+  <script src="js/big.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

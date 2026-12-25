@@ -19,6 +19,7 @@ For every product you get:
 - **Music** starts on the first click (browsers block sound before that); the ♪ button turns it off and the choice is remembered. It is our own arrangement of the traditional folk song "House of the Rising Sun" (public-domain tune), played live in the browser: picked guitar, organ melody and drums that join in. It plays at a middle speed Vinayak asked for (`EIGHTH` in `js/music.js`). While Dr. V speaks it drops almost to silence.
 - **Dr. V's voice:** the 15 lines of his journey in `voice-script.csv` (the same words as `js/story.js`) are recorded with Kokoro (a free, open-source voice model, Apache 2.0, voice `am_puck`, raised slightly so he sounds about 20) in `audio/voice/`. To re-record, start the server and open `/tools/voice-gen.html` (add `?only=story-3` for one line, `?voice=am_liam&up=1.05` for another voice), then run `powershell -ExecutionPolicy Bypass -File tools/make-voice-manifest.ps1`.
 - **Dr. V’s journey** is the only thing narrated: one story in 15 lines (about 2 minutes 20 seconds) in which he walks through all 11 lands in the order of a day. Start it on the first screen or with the “Dr. V’s story” button; skip it at any time, or click a product to leave it. Products and lands are never read aloud: people read what they choose. The music drops almost to silence while he talks, and the Voice button turns him off (the words stay on screen). The story is in `js/story.js`.
+- **The big picture** (button at the top, or under the small chart) lines all 100 products up to answer three questions: why they won, when they began, and need or want. Every mark is a product; click one to walk to it on the map.
 - **The chart in the corner** places every product by need versus want and by every day versus now and then. A square marks the product you are at or nearest to. Click a dot to walk there, or hide the chart with the – button. Zoom with the + and − tiles in the bottom-right corner.
 - **The Field Journal** tracks your progress by land and explains the research method.
 
@@ -30,7 +31,7 @@ In walking order: Bath & Morning Care (9, in the middle), Grooming & Fragrance (
 
 ## Research status
 
-All the field notes live in [`js/products.js`](js/products.js). Every figure is a first pass that is still being checked against its sources. Where a company does not publish a number, the card says so. The positions on the need-versus-want chart are first-pass judgements, not measured data.
+All the field notes live in [`js/products.js`](js/products.js). Launch years and sales figures were checked in December 2026 against the pages in [`js/sources.js`](js/sources.js), which each card links to. Where no figure could be confirmed, the card says so. The main reason each product won, its lesson and its place on the need-versus-want chart are judgements, not measured data.
 
 ## Run it locally
 
@@ -46,6 +47,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\serve.ps1
   - `index.html`
   - `js/app.js`: the journey (camera, pathfinding, walking, the chart, journal, story)
   - `js/products.js`: the research data
+  - `js/sources.js`: where each card’s facts were checked
+  - `js/big.js`: the big picture, all 100 products in three charts
   - `js/uses.js`: what each product is for and the side-by-side comparisons
   - `js/story.js`: Dr. V’s journey, the narrated story
   - `js/voice.js` and `js/music.js`: Dr. V's voice and the music
