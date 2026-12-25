@@ -63,20 +63,25 @@ function drV(phase, point) {
   g.fillStyle = '#e8edf2'; g.beginPath(); g.arc(sx + 14, top + 59, 5.4, 0, 7); g.fill(); g.lineWidth = 2.4; g.strokeStyle = INK; g.stroke();
   // head: a young face in three-quarter view
   const hx = sx + 9 + lean * 0.4, hy = top - 32;
-  blob([[hx - 11, hy + 16], [hx + 5, hy + 20], [hx + 7, top + 4], [hx - 3, top + 11], [hx - 15, top + 3]], SKIN2, 3);
+  const sway = walk ? Math.sin(phase * 2) * 2 : 0;
+  const mane = [[hx - 8, hy - 26], [hx - 25, hy - 18], [hx - 30, hy + 4], [hx - 29, hy + 26], [hx - 35 - sway, hy + 48], [hx - 33 - sway, hy + 70], [hx - 22 - sway, hy + 79], [hx - 11, hy + 70], [hx - 7, hy + 48], [hx - 6, hy + 20], [hx + 2, hy - 4]];
+  blob(mane, HAIR, 3); pen([[hx - 21, hy + 2], [hx - 21, hy + 28], [hx - 26 - sway, hy + 52], [hx - 23 - sway, hy + 70]], 1.8, '#6b4c47'); pen([[hx - 14, hy + 26], [hx - 16, hy + 48], [hx - 15, hy + 64]], 1.8, '#6b4c47');
+  blob([[hx - 9, hy + 16], [hx + 5, hy + 20], [hx + 7, top + 4], [hx - 2, top + 11], [hx - 11, top + 3]], SKIN2, 3);
   blob([[sx - 8, top], [sx + 6, top + 8], [sx + 17, top + 1], [sx + 19, top + 6], [sx + 7, top + 14], [sx - 10, top + 6]], KNIT, 2.8);   // roll neck
-  const face = [[hx - 17, hy - 14], [hx + 4, hy - 22], [hx + 18, hy - 12], [hx + 20, hy - 3], [hx + 25, hy + 6], [hx + 20, hy + 9], [hx + 19, hy + 17], [hx + 10, hy + 26], [hx - 3, hy + 23], [hx - 15, hy + 10]];
+  const face = [[hx - 17, hy - 14], [hx + 4, hy - 22], [hx + 18, hy - 12], [hx + 20, hy - 3], [hx + 23.5, hy + 6], [hx + 19.5, hy + 9], [hx + 18, hy + 17], [hx + 10, hy + 25], [hx - 3, hy + 20], [hx - 14, hy + 8]];
   blob(face, SKIN); g.save(); curve(face, true); g.clip(); g.globalAlpha = .5; blob([[hx - 25, hy - 5], [hx - 9, hy + 6], [hx - 2, hy + 18], [hx + 8, hy + 30], [hx - 25, hy + 30]], SKIN2, 0); g.restore();
   blob([[hx - 12, hy + 1], [hx - 17, hy - 2], [hx - 20, hy + 4], [hx - 16, hy + 11], [hx - 11, hy + 9]], SKIN, 2.6);   // ear
   // hair: thick, swept up, a little untidy
-  blob([[hx - 12, hy + 1], [hx - 20, hy - 1], [hx - 25, hy - 14], [hx - 20, hy - 28], [hx - 7, hy - 36], [hx + 6, hy - 34], [hx + 13, hy - 39], [hx + 23, hy - 30], [hx + 24, hy - 19], [hx + 18, hy - 13], [hx + 11, hy - 17], [hx + 1, hy - 15], [hx - 8, hy - 12]], HAIR, 3);
-  pen([[hx - 15, hy - 22], [hx - 3, hy - 28], [hx + 10, hy - 26]], 1.8, '#6b4c47'); pen([[hx + 4, hy - 22], [hx + 14, hy - 27], [hx + 19, hy - 25]], 1.8, '#6b4c47');
+  blob([[hx - 13, hy + 3], [hx - 23, hy + 8], [hx - 28, hy - 8], [hx - 23, hy - 25], [hx - 9, hy - 35], [hx + 8, hy - 35], [hx + 20, hy - 27], [hx + 24, hy - 13], [hx + 22, hy - 5], [hx + 17, hy - 13], [hx + 7, hy - 21], [hx - 1, hy - 14], [hx - 10, hy - 8]], HAIR, 3);
+  pen([[hx - 19, hy - 10], [hx - 13, hy - 23], [hx, hy - 30]], 1.8, '#6b4c47'); pen([[hx + 4, hy - 26], [hx + 13, hy - 23], [hx + 18, hy - 17]], 1.8, '#6b4c47');
+  g.fillStyle = '#f2b632'; g.beginPath(); g.arc(hx - 13, hy + 14, 3, 0, 7); g.fill(); g.lineWidth = 1.8; g.strokeStyle = INK; g.stroke();
   // glasses, eyes, brow and a small smile
   g.strokeStyle = INK; g.lineWidth = 2.3;
   for (const [x, rx] of [[hx + 5, 6.6], [hx + 17, 4]]) { g.beginPath(); g.ellipse(x, hy + 1, rx, 6.8, 0, 0, 7); g.fillStyle = 'rgba(255,250,240,.32)'; g.fill(); g.stroke(); }
   pen([[hx - 1, hy], [hx - 13, hy - 1]], 2.1);
   g.fillStyle = INK; for (const x of [hx + 6.5, hx + 17.6]) { g.beginPath(); g.ellipse(x, hy + 1.5, 2, 2.9, 0, 0, 7); g.fill(); }
-  pen([[hx + 1, hy - 9], [hx + 7, hy - 11], [hx + 11, hy - 9]], 2.6, HAIR); pen([[hx + 6, hy + 16], [hx + 12, hy + 18.5], [hx + 17, hy + 15.5]], 2.2);
+  pen([[hx + 1, hy - 9], [hx + 7, hy - 11], [hx + 11, hy - 9]], 2, HAIR); pen([[hx + 3, hy - 2.5], [hx + 6.5, hy - 3.5], [hx + 9.5, hy - 1.5]], 2); pen([[hx + 3.4, hy - 2.4], [hx + 1.4, hy - 4]], 1.7);
+  blob([[hx + 6, hy + 14.5], [hx + 11, hy + 14], [hx + 16.5, hy + 13.5], [hx + 12, hy + 18.5]], '#b8443c', 1.5); pen([[hx + 5, hy + 14], [hx + 11, hy + 15.8], [hx + 17, hy + 13]], 1.5);
   // near arm on top
   if (point) arm(-9, -0.12, 0.1, COAT); else arm(-10, walk ? -sw * 0.55 : -0.12, walk ? -sw * 0.55 + 0.34 : 0.08, COAT);
   if (point) arm(13, 1.75, 2.6, COAT, true);

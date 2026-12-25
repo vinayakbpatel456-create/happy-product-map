@@ -1,7 +1,7 @@
-// Dr. V's voice. He says very little: three lines of hello, then one line the first time you enter each land (js/story.js).
-// While he talks the music drops right down. His words are always on screen too, and the visitor can turn the voice off.
+// Dr. V's voice. She says very little: three lines of hello, then one line the first time you enter each land (js/story.js).
+// While she talks the music drops right down. Her words are always on screen too, and the visitor can turn the voice off.
 //
-// Two ways to hear him:
+// Two ways to hear her:
 // 1. Recorded clips (best: a real or natural human voice). Put audio files in audio/voice/ named after their keys
 //    in voice-script.csv (hello-1.wav, land-food.wav, ...) and run tools/make-voice-manifest.ps1.
 //    Any line without a clip falls back to option 2.
@@ -10,7 +10,7 @@
   const synth = window.speechSynthesis;
   let voice = null, enabled = localStorage.getItem('hpm.voice') !== 'off', clips = {}, audio = null, watch = null, token = 0, busy = false;
 
-  // one voice for every line, so he always sounds like the same person
+  // one voice for every line, so she always sounds like the same person
   const list = (f) => fetch('audio/voice/' + f, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   list('manifest.json').then((made) => { clips = made; });
 
@@ -30,7 +30,7 @@
   }
   if (synth) { voice = pick(); synth.onvoiceschanged = () => { voice = pick(); }; }
 
-  // ---------- music: down the moment he starts, back up only after he has really finished ----------
+  // ---------- music: down the moment she starts, back up only after she has really finished ----------
   const duck = (d) => window.HPM_MUSIC && window.HPM_MUSIC.duck(d);
   function hold() {
     clearInterval(watch);

@@ -1,4 +1,4 @@
-// Everything Dr. V says. The map belongs to the person exploring it, so he keeps it short: a hello of three lines,
+// Everything Dr. V says. The map belongs to the person exploring it, so she keeps it short: a hello of three lines,
 // then one line the first time you enter each land. Products are never read aloud.
 // voice-script.csv holds the same lines, recorded as audio/voice/hello-1.wav, land-food.wav and so on.
 window.HPM.hello = [

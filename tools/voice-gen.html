@@ -3,7 +3,7 @@
      Open http://localhost:5520/tools/voice-gen.html while tools/serve.ps1 is running. The model (~90 MB) is fetched
      once from Hugging Face; each line of voice-script.csv is saved as audio/voice/<key>.wav. Run
      tools/make-voice-manifest.ps1 afterwards so the map plays them. Add ?only=intro-1,land-bath to redo some lines,
-     ?voice=am_michael to pick another voice. -->
+     ?voice=af_heart to pick another voice. -->
 <meta charset="utf-8"><title>Record Dr. V</title>
 <body style="font:15px system-ui;padding:20px;max-width:760px">
 <h2>Record Dr. V's voice</h2>
@@ -27,7 +27,7 @@ function wav16(samples, rate) {
 }
 window.VG = { done: 0, total: 0, failed: [], finished: false };
 const q = new URLSearchParams(location.search);
-const VOICE = q.get('voice') || 'am_michael', SPEED = Number(q.get('speed') || 0.84);
+const VOICE = q.get('voice') || 'af_heart', SPEED = Number(q.get('speed') || 0.84);
 const UP = Number(q.get('up') || 1);   // above 1 = a smaller, younger voice (pitch and tone rise together, the pace stays the same)
 const OUT = q.get('out');   // e.g. ?out=pick-1 saves samples in _work/ instead of replacing the real lines
 const younger = (s) => { const n = Math.floor(s.length / UP), o = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * UP, k = p | 0, f = p - k; o[i] = s[k] * (1 - f) + (s[k + 1] || 0) * f; } return o; };

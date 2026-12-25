@@ -49,7 +49,7 @@
     return v === 0 ? -1 : v === 255 ? -2 : v - 1;
   };
 
-  // Dr. V walks anywhere on the island and wades straight through the rivers; only the open sea stops him
+  // Dr. V walks anywhere on the island and wades straight through the rivers; only the open sea stops her
   const walkable = (x, y) => regionAtPx(x, y) !== -1;
 
   const G = 8, gw = Math.ceil(W / G), gh = Math.ceil(H / G);
@@ -253,7 +253,7 @@
   function focusPoint() {   // where on screen Dr. V should sit
     if (small()) return [innerWidth / 2, $('card').classList.contains('open') ? innerHeight * 0.24 : innerHeight * (storyEl.classList.contains('show') ? 0.4 : 0.55)];
     const left = $('journal').classList.contains('open') ? 430 : reserve(), right = $('card').classList.contains('open') ? 440 : 0;
-    return [left + (innerWidth - left - right) / 2, innerHeight * (storyEl.classList.contains('show') ? 0.4 : 0.55)];   // higher while his words are on screen
+    return [left + (innerWidth - left - right) / 2, innerHeight * (storyEl.classList.contains('show') ? 0.4 : 0.55)];   // higher while her words are on screen
   }
   // the part of the screen not covered by the journal, chart, card or header: [left, right, top, bottom]
   function openArea() {
@@ -317,7 +317,7 @@
     if (!p) { toast('Dr. V can’t get there. Try a spot on land.'); return false; }
     V.path = p; V.pin = pin || null; follow = false;
     let len = 0, at = [V.x, V.y]; for (const q of p) { len += Math.hypot(q[0] - at[0], q[1] - at[1]); at = q; }
-    V.dash = Math.max(320, len / DASH);   // near or far, he is there in about half a second
+    V.dash = Math.max(320, len / DASH);   // near or far, she is there in about half a second
     const end = p[p.length - 1];
     target.style.left = end[0] + 'px'; target.style.top = end[1] + 'px'; target.style.display = 'block';
     bringIntoView(end[0], end[1]);
@@ -333,8 +333,8 @@
   const beside = (pin) => [pin.x + ([-84, 84, -60, 60, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0), pin.y + 4];
   function goTo(pin) {
     if (!playing) return;
-    if (tour) endTour();   // clicking a product leaves his hello
-    openCard(pin); visit(pin);   // the notes open at once; he dashes over while you start reading
+    if (tour) endTour();   // clicking a product leaves her hello
+    openCard(pin); visit(pin);   // the notes open at once; she dashes over while you start reading
     if (Math.hypot(pin.x - V.x, pin.y - V.y) > 100) walkTo(...beside(pin), pin); else { bringIntoView(pin.x, pin.y); enterLand(); }
   }
 
@@ -362,7 +362,7 @@
       const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       let left = V.speed * dt;
       if (V.path) { const [px, py] = V.path[0]; left = Math.min(left, Math.hypot(px - V.x, py - V.y)); }
-      while (left > 0) {                                           // small sub-steps, so he never slips into the sea
+      while (left > 0) {                                           // small sub-steps, so she never slips into the sea
         const st = Math.min(3, left); left -= st;
         const nx = V.x + ux * st, ny = V.y + uy * st;
         if (V.path || walkable(nx, ny)) { V.x = nx; V.y = ny; moved += st; }   // a planned route already keeps to land
@@ -383,7 +383,7 @@
       for (const pin of pins) { const d = Math.hypot(pin.x - V.x, pin.y - V.y); if (d < nd) { nd = d; near = pin; } }
       if (near !== V.near) { if (V.near) V.near.el.classList.remove("near"); if (near) near.el.classList.add("near"); V.near = near; }
       const r = regionAtPx(V.x, V.y);
-      if (r >= 0 && r !== V.region && !V.path) enterLand();   // lands he only dashes through stay quiet
+      if (r >= 0 && r !== V.region && !V.path) enterLand();   // lands she only dashes through stay quiet
       if (ms - nearT > 250) { nearT = ms; updateChart(); }
     } else if (V.frame !== -1) { V.frame = -1; V.phase = 0; drawDrV(V.cv.getContext('2d'), tour ? 12 : null); }
     if (follow && moved > 0 && !V.path) {
@@ -394,7 +394,7 @@
   function arrive() {
     const pin = V.pin;
     V.path = null; V.pin = null; V.speed = 0; target.style.display = 'none';
-    if (pin) V.el.classList.toggle('left', pin.x < V.x);   // he turns to look at it
+    if (pin) V.el.classList.toggle('left', pin.x < V.x);   // she turns to look at it
     enterLand();
   }
 
@@ -411,7 +411,7 @@
   function updateCount() { $('count').textContent = found.size; $('total').textContent = products.length; if ($('journal').classList.contains('open')) renderJournal(); }
   let toastT;
   function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
-  // the first time you enter a land, he says one line about it: heard if the voice is on, always there to read
+  // the first time you enter a land, she says one line about it: heard if the voice is on, always there to read
   let bannerT; const heard = new Set();
   function enterLand() {
     const r = regionAtPx(V.x, V.y); if (r < 0 || r === V.region) return;
@@ -478,7 +478,7 @@
   function startTour() {
     closeCard(); closeJournal(); $('banner').classList.remove('show'); $('toast').classList.remove('show');
     clearTimeout(tourT); keys.clear(); V.path = null; V.pin = null; target.style.display = 'none';
-    [V.x, V.y] = beside(pins.find((q) => q.p.id === 'colgate')); V.region = regionAtPx(V.x, V.y); heard.add(V.region); moveEl();   // he is standing at the bathroom sink
+    [V.x, V.y] = beside(pins.find((q) => q.p.id === 'colgate')); V.region = regionAtPx(V.x, V.y); heard.add(V.region); moveEl();   // she is standing at the bathroom sink
     tour = { i: -1 }; V.el.classList.remove('left'); drawDrV(V.cv.getContext('2d'), 12);   // pointing at the toothpaste
     playing = true; showStoryBtn();
     storyEl.querySelector('.skip').style.display = ''; storyEl.querySelector('.skip').textContent = 'Skip'; storyEl.querySelector('.skip').onclick = endTour;
@@ -492,7 +492,7 @@
     const me = tour, i = tour.i, say = HELLO[i], voice = window.HPM_VOICE;
     storyEl.querySelector('.who').textContent = 'Dr. V, the product doctor';
     storyEl.querySelector('.say').textContent = say; storyEl.querySelector('.next').textContent = i === HELLO.length - 1 ? 'Explore' : 'Next';
-    const on = (ms) => { tourT = setTimeout(() => tour === me && me.i === i && nextLine(), ms); };   // he moves on by himself; without the voice, leave time to read
+    const on = (ms) => { tourT = setTimeout(() => tour === me && me.i === i && nextLine(), ms); };   // she moves on by herself; without the voice, leave time to read
     if (voice && voice.on) voice.say(say, () => tour === me && me.i === i && on(700), `hello-${i + 1}`); else on(1500 + say.split(' ').length * 330);
   }
   function endTour() {
@@ -543,7 +543,7 @@
     card.classList.remove('open'); card.setAttribute('aria-hidden', 'true');
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
     document.body.classList.remove('carded');
-    if (playing && small()) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // on a phone, back to the middle, clear of his line
+    if (playing && small()) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // on a phone, back to the middle, clear of her line
   }
 
   // ---------- the big picture: all products lined up in charts (js/big.js) ----------
