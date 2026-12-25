@@ -1,10 +1,9 @@
-// Dr. V's voice. He speaks only his own story and his point of view: the opening, his thought on entering each land,
-// and his lesson when you open a product. While he talks the music drops right down and thins out, and his words
-// appear as a caption at the bottom, the spoken word lit up, like a narrated story. The visitor can turn the voice off.
+// Dr. V's voice. He says very little: three lines of hello, then one line the first time you enter each land (js/story.js).
+// While he talks the music drops right down. His words are always on screen too, and the visitor can turn the voice off.
 //
 // Two ways to hear him:
 // 1. Recorded clips (best: a real or natural human voice). Put audio files in audio/voice/ named after their keys
-//    in voice-script.csv (intro-1.mp3, land-bath.mp3, take-colgate.mp3, ...) and run tools/make-voice-manifest.ps1.
+//    in voice-script.csv (hello-1.wav, land-food.wav, ...) and run tools/make-voice-manifest.ps1.
 //    Any line without a clip falls back to option 2.
 // 2. The browser's own speech engine: the most natural male narrator voice the device has, young and lively, with pauses.
 (function () {
@@ -45,40 +44,15 @@
     }, 250);
   }
 
-  // ---------- caption ----------
-  const cap = () => document.getElementById('caption');
-  let words = [];
-  function showCaption(text) {
-    const el = cap(); if (!el) return;
-    const story = document.getElementById('story'), card = document.getElementById('card');
-    if ((story && story.classList.contains('show')) || (card && card.classList.contains('open'))) { el.classList.remove('show'); words = []; return; }   // the words are already on screen there
-    words = [];
-    el.innerHTML = '';
-    const re = /\S+/g; let m;
-    while ((m = re.exec(text))) {
-      const s = document.createElement('span'); s.textContent = m[0];
-      words.push({ at: m.index, el: s });
-      el.appendChild(s); el.appendChild(document.createTextNode(' '));
-    }
-    el.classList.add('show');
-  }
-  function lightWord(charAt) {
-    if (!words.length) return;
-    let k = 0; while (k + 1 < words.length && words[k + 1].at <= charAt) k++;
-    words.forEach((w, i) => { w.el.className = i < k ? 'said' : i === k ? 'now' : ''; });
-  }
-  function hideCaption() { const el = cap(); if (el) el.classList.remove('show'); words = []; }
-
   // ---------- speaking ----------
   function say(text, done, key) {
     stop(true);
     if (!enabled || !text) { done && done(); return; }
     const my = ++token, clean = text.replace(/[“”]/g, '"').replace(/’/g, "'");
-    busy = true; hold(); showCaption(clean);
-    const finish = () => { if (my !== token) return; busy = false; setTimeout(() => { if (my === token) hideCaption(); }, 900); done && done(); };
-    if (key && clips[key]) {   // a recorded clip: light the words along with the recording
+    busy = true; hold();
+    const finish = () => { if (my !== token) return; busy = false; done && done(); };
+    if (key && clips[key]) {   // a recorded clip
       audio = new Audio('audio/voice/' + clips[key]);
-      audio.ontimeupdate = () => { if (my === token && audio && audio.duration) lightWord(clean.length * audio.currentTime / audio.duration); };
       audio.onended = audio.onerror = finish;
       audio.play().catch(() => speakSynth(clean, finish, my));
       return;
@@ -98,8 +72,6 @@
       const p = parts[i++], u = new SpeechSynthesisUtterance(p.s.trim());
       if (voice) { u.voice = voice; u.lang = voice.lang; }
       u.rate = 1.02; u.pitch = 1.1; u.volume = 1;
-      lightWord(p.at);
-      u.onboundary = (e) => { if (my === token && e.name !== 'sentence') lightWord(p.at + (p.s.length - p.s.trimStart().length) + e.charIndex); };
       u.onend = u.onerror = () => setTimeout(next, 320);
       synth.speak(u);
     };
@@ -109,7 +81,7 @@
     token++; busy = false;
     if (synth) synth.cancel();
     if (audio) { audio.pause(); audio = null; }
-    if (!keepDuck) { clearInterval(watch); duck(false); hideCaption(); }
+    if (!keepDuck) { clearInterval(watch); duck(false); }
   }
   function set(on) { enabled = on; localStorage.setItem('hpm.voice', on ? 'on' : 'off'); if (!on) stop(); }
 

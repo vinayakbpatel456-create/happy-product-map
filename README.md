@@ -12,13 +12,13 @@ For every product you get:
 
 ## How to play
 
-- **Walk:** use the arrow keys or WASD (hold Shift to run), or click or tap anywhere on land. He wades through the rivers wherever he likes; only the open sea stops him.
-- **Visit:** walk up to a product, or click it, and Dr. V's field notes open.
+- **Go anywhere:** click any product or any spot on land and Dr. V dashes there in about half a second, however far it is. Or steer him with the arrow keys or WASD (hold Shift to run). Rivers do not stop him; only the open sea does.
+- **Visit:** click a product and its field notes open at once.
 - **Next stop** walks to the nearest unvisited product in the first unfinished land.
 - **Near a product, its name lights up** under it. Click the product to open its field notes; nothing pops up on its own.
 - **Music** starts on the first click (browsers block sound before that); the ♪ button turns it off and the choice is remembered. It is our own arrangement of the traditional folk song "House of the Rising Sun" (public-domain tune), played live in the browser: picked guitar, organ melody and drums that join in. It plays at a middle speed Vinayak asked for (`EIGHTH` in `js/music.js`). While Dr. V speaks it drops almost to silence.
-- **Dr. V's voice:** the 15 lines of his journey in `voice-script.csv` (the same words as `js/story.js`) are recorded with Kokoro (a free, open-source voice model, Apache 2.0, voice `am_puck`, raised slightly so he sounds about 20) in `audio/voice/`. To re-record, start the server and open `/tools/voice-gen.html` (add `?only=story-3` for one line, `?voice=am_liam&up=1.05` for another voice), then run `powershell -ExecutionPolicy Bypass -File tools/make-voice-manifest.ps1`.
-- **Dr. V’s journey** is the only thing narrated: one story in 15 lines (about 2 minutes 20 seconds) in which he walks through all 11 lands in the order of a day. Start it on the first screen or with the “Dr. V’s story” button; skip it at any time, or click a product to leave it. Products and lands are never read aloud: people read what they choose. The music drops almost to silence while he talks, and the Voice button turns him off (the words stay on screen). The story is in `js/story.js`.
+- **Dr. V's voice:** his 14 lines in `voice-script.csv` (the same words as `js/story.js`) are recorded with Kokoro (a free, open-source voice model, Apache 2.0, voice `am_puck`, raised slightly so he sounds about 20) in `audio/voice/`. To re-record, start the server and open `/tools/voice-gen.html` (add `?only=land-food` for one line, `?voice=am_liam&up=1.05` for another voice), then run `powershell -ExecutionPolicy Bypass -File tools/make-voice-manifest.ps1`.
+- **Dr. V says very little.** The visitor is the explorer, so he says a hello of three lines (skippable, “Meet Dr. V” plays it again) and then one line the first time you enter each land. Products are never read aloud. The music drops almost to silence while he talks.
 - **The big picture** (button at the top, or under the small chart) lines all 100 products up to answer three questions: why they won, when they began, and need or want. Every mark is a product; click one to walk to it on the map.
 - **The chart in the corner** places every product by need versus want and by every day versus now and then. A square marks the product you are at or nearest to. Click a dot to walk there, or hide the chart with the – button. Zoom with the + and − tiles in the bottom-right corner.
 - **The Field Journal** tracks your progress by land and explains the research method.
@@ -50,7 +50,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\serve.ps1
   - `js/sources.js`: where each card’s facts were checked
   - `js/big.js`: the big picture, all 100 products in three charts
   - `js/uses.js`: what each product is for and the side-by-side comparisons
-  - `js/story.js`: Dr. V’s journey, the narrated story
+  - `js/story.js`: everything Dr. V says
   - `js/voice.js` and `js/music.js`: Dr. V's voice and the music
 - The pictures are made by small pages in `tools/`, opened from the local server:
   - `bake-map.html` turns the painted island (`img/island.png`) into `img/map.webp`: the painting itself with its mountains, trees and blue sea, softened a little so the products stand out. It also writes `img/lands.png`, which says which land every spot belongs to. Blue in the painting is water; each large dry area is matched to the category whose `at` point (in `js/products.js`) is nearest.

@@ -275,8 +275,8 @@
   d3.select(vp).call(zoom).on('dblclick.zoom', null).call(zoom.transform, overview());
   addEventListener('resize', () => { measure(); lastK = 0; apply(cur); });
   const zt = (ms = 450) => d3.select(vp).transition().duration(ms);
-  $('zin').onclick = () => tour ? (tour.k *= 1.4) : zt().call(zoom.scaleBy, 1.6);
-  $('zout').onclick = () => tour ? (tour.k /= 1.4) : zt().call(zoom.scaleBy, 1 / 1.6);
+  $('zin').onclick = () => zt().call(zoom.scaleBy, 1.6);
+  $('zout').onclick = () => zt().call(zoom.scaleBy, 1 / 1.6);
   if ($('zreset')) $('zreset').onclick = () => { follow = false; zt(700).call(zoom.transform, overview()); };
 
   // ---------- Dr. V: 13 rendered frames (standing, then 12 steps of a walk), so his legs and arms really swing ----------
@@ -309,12 +309,21 @@
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('blur', () => keys.clear());
 
+  const DASH = 0.55;
+  // move the map only when the spot is not comfortably on screen already
+  function bringIntoView(x, y) {
+    const [l, r, t, b] = openArea(), [sx, sy] = cur.apply([x, y]);
+    if (sx < l + 60 || sx > r - 60 || sy < t + 90 || sy > b - 50) zt(550).call(zoom.transform, onScreenAt(x, y - 30, cur.k));
+  }
   function walkTo(x, y, pin) {
     const p = findPath(V.x, V.y, x, y);
     if (!p) { toast('Dr. V can’t get there. Try a spot on land.'); return false; }
-    V.path = p; V.pin = pin || null; V.re = 0; follow = true;
+    V.path = p; V.pin = pin || null; follow = false;
+    let len = 0, at = [V.x, V.y]; for (const q of p) { len += Math.hypot(q[0] - at[0], q[1] - at[1]); at = q; }
+    V.dash = Math.max(320, len / DASH);   // near or far, he is there in about half a second
     const end = p[p.length - 1];
     target.style.left = end[0] + 'px'; target.style.top = end[1] + 'px'; target.style.display = 'block';
+    bringIntoView(end[0], end[1]);
     return true;
   }
   vp.addEventListener('click', (e) => {
@@ -324,16 +333,15 @@
     walkTo(x, y, null);
   });
   // a spot next to a product, not on top of it
-  const beside = (pin) => [pin.x + ([-74, 74, -44, 44, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0), pin.y + 4];
+  const beside = (pin) => [pin.x + ([-84, 84, -60, 60, 0].find((d) => reachable(pin.x + d, pin.y + 4) && regionAtPx(pin.x + d, pin.y + 4) === pin.ri) || 0), pin.y + 4];
   function goTo(pin) {
     if (!playing) return;
-    if (tour) endTour();   // clicking a product leaves the story and opens that product
-    follow = true;
-    if (Math.hypot(pin.x - V.x, pin.y - V.y) < 50) { visit(pin); openCard(pin); return; }
-    walkTo(...beside(pin), pin);
+    if (tour) endTour();   // clicking a product leaves his hello
+    openCard(pin); visit(pin);   // the notes open at once; he dashes over while you start reading
+    if (Math.hypot(pin.x - V.x, pin.y - V.y) > 100) walkTo(...beside(pin), pin); else { bringIntoView(pin.x, pin.y); enterLand(); }
   }
 
-  const WALK = 190, RUN = 380;
+  const WALK = 340, RUN = 620;
   let lastT = 0, nearT = 0;
   function tick(ms) {
     requestAnimationFrame(tick);
@@ -349,8 +357,8 @@
       if (d < 3) { V.path.shift(); if (!V.path.length) arrive(); }
       else { dx = (px - V.x) / d; dy = (py - V.y) / d; }
     }
-    const want = dx || dy ? (keys.has('shift') ? RUN : tour ? 260 : WALK) : 0;
-    V.speed += (want - V.speed) * Math.min(1, dt * 9);            // ease in and out instead of snapping
+    const want = dx || dy ? (V.path ? V.dash : keys.has('shift') ? RUN : WALK) : 0;
+    V.speed += (want - V.speed) * Math.min(1, dt * (V.path ? 30 : 9));            // ease in and out instead of snapping
     if (V.speed < 4 && !want) V.speed = 0;
     let moved = 0;
     if ((dx || dy) && V.speed > 0) {
@@ -360,14 +368,10 @@
       while (left > 0) {                                           // small sub-steps, so he never slips into the sea
         const st = Math.min(3, left); left -= st;
         const nx = V.x + ux * st, ny = V.y + uy * st;
-        if (walkable(nx, ny)) { V.x = nx; V.y = ny; moved += st; }
+        if (V.path || walkable(nx, ny)) { V.x = nx; V.y = ny; moved += st; }   // a planned route already keeps to land
         else if (walkable(nx, V.y)) { V.x = nx; moved += Math.abs(ux * st); }
         else if (walkable(V.x, ny)) { V.y = ny; moved += Math.abs(uy * st); }
-        else {                                                     // blocked: find a fresh route once, then give up
-          if (V.path && !V.re) { V.re = 1; const end = V.path[V.path.length - 1], p = findPath(V.x, V.y, end[0], end[1]); if (p) { V.path = p; break; } }
-          if (V.path) arrive();
-          break;
-        }
+        else break;
       }
       if (Math.abs(ux) > 0.15) V.el.classList.toggle('left', ux < 0);
     }
@@ -382,19 +386,19 @@
       for (const pin of pins) { const d = Math.hypot(pin.x - V.x, pin.y - V.y); if (d < nd) { nd = d; near = pin; } }
       if (near !== V.near) { if (V.near) V.near.el.classList.remove("near"); if (near) near.el.classList.add("near"); V.near = near; }
       const r = regionAtPx(V.x, V.y);
-      if (r >= 0 && r !== V.region) { V.region = r; if (!tour) chapterBanner(r); }
+      if (r >= 0 && r !== V.region && !V.path) enterLand();   // lands he only dashes through stay quiet
       if (ms - nearT > 250) { nearT = ms; updateChart(); }
     } else if (V.frame !== -1) { V.frame = -1; V.phase = 0; drawDrV(V.cv.getContext('2d'), null); }
-    if (follow && (moved > 0 || V.path || tour)) {
-      const k = tour ? cur.k + (tour.k - cur.k) * 0.06 : cur.k, wantT = onScreenAt(V.x, V.y - 30, tour ? tour.k : cur.k);
-      const e = tour ? 0.06 : 0.1, nx = cur.x + (wantT.x - cur.x) * e, ny = cur.y + (wantT.y - cur.y) * e;
-      d3.select(vp).call(zoom.transform, d3.zoomIdentity.translate(nx, ny).scale(k));
+    if (follow && moved > 0 && !V.path) {
+      const to = onScreenAt(V.x, V.y - 30, cur.k);
+      d3.select(vp).call(zoom.transform, d3.zoomIdentity.translate(cur.x + (to.x - cur.x) * 0.1, cur.y + (to.y - cur.y) * 0.1).scale(cur.k));
     }
   }
   function arrive() {
     const pin = V.pin;
-    V.path = null; V.pin = null; target.style.display = 'none';
-    if (pin) { visit(pin); openCard(pin); }
+    V.path = null; V.pin = null; V.speed = 0; target.style.display = 'none';
+    if (pin) V.el.classList.toggle('left', pin.x < V.x);   // he turns to look at it
+    enterLand();
   }
 
   // ---------- visits, banners, toasts ----------
@@ -410,14 +414,18 @@
   function updateCount() { $('count').textContent = found.size; $('total').textContent = products.length; if ($('journal').classList.contains('open')) renderJournal(); }
   let toastT;
   function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
-  let bannerT;
-  function chapterBanner(ri) {
-    const b = $('banner'), reg = regions[ri];
-    const have = pins.filter((q) => q.ri === ri && found.has(q.p.id)).length, all = pins.filter((q) => q.ri === ri).length;
-    b.querySelector('.ch').textContent = `Land ${ri + 1} of ${regions.length} · ${have}/${all} visited`;
-    b.querySelector('.nm').textContent = reg.name;
-    b.querySelector('.intro').textContent = reg.intro;
-    b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), 7000);
+  // the first time you enter a land, he says one line about it: heard if the voice is on, always there to read
+  let bannerT; const heard = new Set();
+  function enterLand() {
+    const r = regionAtPx(V.x, V.y); if (r < 0 || r === V.region) return;
+    V.region = r; const reg = regions[r], say = window.HPM.landLines[reg.id], b = $('banner'), voice = window.HPM_VOICE;
+    if (heard.has(r) || !say) return;
+    heard.add(r);
+    b.querySelector('.ch').textContent = `Dr. V in ${reg.name}`; b.querySelector('.nm').textContent = say;
+    b.classList.add('show'); clearTimeout(bannerT);
+    const hide = (ms) => { clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms); };
+    hide(8000);
+    if (voice && voice.on) voice.say(say, () => hide(1500), `land-${reg.id}`);
   }
 
   // ---------- the chart on the water: need or want, every day or now and then ----------
@@ -467,44 +475,36 @@
     storyEl.querySelector('.skip').style.display = 'none'; storyEl.classList.add('show');
   }
 
-  // ---------- Dr. V's journey: the one narrated story. He walks from stop to stop and moves on by himself; it can be left at any time ----------
-  const JOURNEY = window.HPM.journey;
+  // ---------- Dr. V's hello: three short lines, then the map belongs to the visitor ----------
+  const HELLO = window.HPM.hello;
   let tour = null, tourT = 0;
   function startTour() {
     closeCard(); closeJournal(); $('banner').classList.remove('show'); $('toast').classList.remove('show');
     clearTimeout(tourT); keys.clear(); V.path = null; V.pin = null; target.style.display = 'none';
-    V.x = start[0]; V.y = start[1]; moveEl();
-    tour = { i: -1, k: fit * (small() ? 3 : 1.9) };   // k: how close the camera comes while he tells his story
-    playing = true; follow = true; document.body.classList.add('touring'); showStoryBtn();
-    storyEl.querySelector('.skip').style.display = ''; storyEl.querySelector('.skip').textContent = 'Skip the story'; storyEl.querySelector('.skip').onclick = () => endTour();
-    storyEl.querySelector('.next').onclick = nextStop; storyEl.classList.add('show');
-    nextStop();
+    [V.x, V.y] = beside(pins.find((q) => q.p.id === 'colgate')); V.region = regionAtPx(V.x, V.y); heard.add(V.region); moveEl();   // he is standing at the bathroom sink
+    tour = { i: -1 }; playing = true; showStoryBtn();
+    storyEl.querySelector('.skip').style.display = ''; storyEl.querySelector('.skip').textContent = 'Skip'; storyEl.querySelector('.skip').onclick = endTour;
+    storyEl.querySelector('.next').onclick = nextLine; storyEl.classList.add('show');
+    zt(1100).call(zoom.transform, onScreenAt(V.x, V.y - 40, fit * (small() ? 3 : 1.9)));
+    nextLine();
   }
-  function nextStop() {
+  function nextLine() {
     clearTimeout(tourT);
-    if (++tour.i >= JOURNEY.length) { endTour(true); return; }
-    const me = tour, i = tour.i, { at, say } = JOURNEY[i], pin = at && pins.find((q) => q.p.id === at), voice = window.HPM_VOICE, t0 = performance.now();
-    storyEl.querySelector('.who').textContent = `Dr. V’s journey · ${pin ? regions[pin.ri].name : i < 2 ? 'The beginning' : 'The end'}`;
-    storyEl.querySelector('.say').textContent = say; storyEl.querySelector('.next').textContent = i === JOURNEY.length - 1 ? 'Explore the island' : 'Next';
-    if (pin) { follow = true; walkTo(...beside(pin), null); }
-    let spoken = false; const read = voice && voice.on ? 0 : 1500 + say.split(' ').length * 330;   // without the voice, leave time to read
-    if (voice && voice.on) voice.say(say, () => { spoken = true; }, `story-${i + 1}`); else spoken = true;
-    const wait = () => {   // move on once he has finished talking and has arrived
-      if (tour !== me || me.i !== i) return;
-      if (spoken && !V.path && performance.now() - t0 > read) { tourT = setTimeout(() => tour === me && me.i === i && nextStop(), 900); return; }
-      tourT = setTimeout(wait, 200);
-    };
-    wait();
+    if (++tour.i >= HELLO.length) { endTour(); return; }
+    const me = tour, i = tour.i, say = HELLO[i], voice = window.HPM_VOICE;
+    storyEl.querySelector('.who').textContent = 'Dr. V, the product doctor';
+    storyEl.querySelector('.say').textContent = say; storyEl.querySelector('.next').textContent = i === HELLO.length - 1 ? 'Explore' : 'Next';
+    const on = (ms) => { tourT = setTimeout(() => tour === me && me.i === i && nextLine(), ms); };   // he moves on by himself; without the voice, leave time to read
+    if (voice && voice.on) voice.say(say, () => tour === me && me.i === i && on(700), `hello-${i + 1}`); else on(1500 + say.split(' ').length * 330);
   }
-  function endTour(finished) {
+  function endTour() {
     if (!tour) return;
-    tour = null; clearTimeout(tourT); storyEl.classList.remove('show'); document.body.classList.remove('touring'); showStoryBtn();
+    tour = null; clearTimeout(tourT); storyEl.classList.remove('show'); showStoryBtn();
     window.HPM_VOICE && window.HPM_VOICE.stop();
-    localStorage.setItem('hpm.intro', '1'); V.region = regionAtPx(V.x, V.y); V.path = null; target.style.display = 'none';
-    if (!small()) zt(1200).call(zoom.transform, overview());
-    toast(finished ? 'The island is yours now. Click any product to read its story.' : 'Click any product to read its story, or walk anywhere.');
+    if (!small()) zt(900).call(zoom.transform, overview());
+    toast('The island is yours. Click any product.');
   }
-  const showStoryBtn = () => { $('storyBtn').innerHTML = tour ? 'Skip the story' : '▶ Dr. V’s story'; };
+  const showStoryBtn = () => { $('storyBtn').innerHTML = tour ? 'Skip' : '▶ Meet Dr. V'; };
   $('storyBtn').onclick = () => (tour ? endTour() : startTour());
 
   // ---------- card ----------
@@ -537,16 +537,14 @@
       <p class="check">Launch year and sales checked against these pages in December 2026. The story and the lesson are our own reading.</p>`;
     card.querySelector('.x').onclick = closeCard;
     card.classList.add('open'); card.setAttribute('aria-hidden', 'false');
-    $('banner').classList.remove('show');
-    if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // slide him and the product into the part of the map the card leaves free
+    if (playing) bringIntoView(pin.x, pin.y); document.body.classList.add('carded');
     card.scrollTop = 0;
     updateChart(pin);
   }
   function closeCard() {
-    window.HPM_VOICE && window.HPM_VOICE.stop();
     card.classList.remove('open'); card.setAttribute('aria-hidden', 'true');
     if (openPin) { openPin.el.classList.remove('on'); openPin = null; }
-    if (playing && follow) zt(500).call(zoom.transform, onScreenAt(V.x, V.y - 30, cur.k));   // bring Dr. V back to the middle
+    document.body.classList.remove('carded');
   }
 
   // ---------- the big picture: all products lined up in charts (js/big.js) ----------
@@ -580,7 +578,7 @@
       if (small()) closeJournal();
       goTo(pin);
     }));
-    journal.querySelector('.reset').onclick = () => { if (confirm('Forget all visits and start again?')) { localStorage.removeItem(KEY); localStorage.removeItem('hpm.intro'); localStorage.removeItem('hpm.first'); location.reload(); } };
+    journal.querySelector('.reset').onclick = () => { if (confirm('Forget all visits and start again?')) { localStorage.removeItem(KEY); location.reload(); } };
   }
   function openJournal() { renderJournal(); journal.classList.add('open'); journal.setAttribute('aria-hidden', 'false'); }
   function closeJournal() { journal.classList.remove('open'); journal.setAttribute('aria-hidden', 'true'); }
@@ -627,7 +625,7 @@
     drawDrV(document.getElementById('avc').getContext('2d'), null);
     readGround(); placeThings(); clearings(); initFx(); placeDrV(); buildChart(); updateChart();
     console.info(`map ready in ${Math.round(performance.now() - t0)} ms`);
-    loading.textContent = 'Walk with Dr. V →';
+    loading.textContent = 'Meet Dr. V →';
     startBtn.disabled = false; startBtn.onclick = () => begin(true);
     $('explore').disabled = false; $('explore').onclick = () => begin(false);
     requestAnimationFrame(tick);
@@ -641,5 +639,5 @@
     toast('Click any product to read its story, or walk anywhere.');
   }
 
-  window.HPM_DEBUG = { pins, V, regions, found, walkable, findPath, regionAtPx, W, H, JOURNEY, get tour() { return tour; } };
+  window.HPM_DEBUG = { pins, V, regions, found, walkable, findPath, regionAtPx, W, H, get tour() { return tour; } };
 })();

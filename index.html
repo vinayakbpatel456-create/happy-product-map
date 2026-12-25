@@ -43,7 +43,7 @@
   .pin:focus-visible { outline: none; }
   .pin.on::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 44px; height: 11px; transform: translateX(-50%); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--accent); }
   .pin .tag { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -6px); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 3px 9px;
-    font-family: var(--sans); font-weight: 600; font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    font-family: var(--sans); font-weight: 600; font-size: 14px; white-space: nowrap; opacity: 0; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
   .pin:hover .tag, .pin:focus-visible .tag, .pin.on .tag { opacity: 1; }
   .pin.seen .tag::before { content: '✓ '; color: #2f8f5b; }
   /* when Dr. V stands next to a product, its name lights up underneath it: click to open the field notes */
@@ -118,22 +118,13 @@
   .chip .n { opacity: .55; margin-left: 4px; font-size: 12px; }
 
   /* Chapter note, toast, Dr. V's speech */
-  #banner { position: fixed; left: 50%; top: 18px; transform: translate(-50%, -160px); transition: transform .45s cubic-bezier(.2,.8,.2,1); z-index: 4; text-align: center;
-    background: var(--paper); border-radius: 14px; padding: 10px 22px 12px; box-shadow: var(--shadow); max-width: min(480px, calc(100vw - 140px)); }
-  #banner.show { transform: translate(-50%, 0); }
-  #banner .ch { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  #banner .nm { font-family: var(--serif); font-size: 28px; line-height: 1.1; }
-  #banner .intro { font-size: 13.5px; line-height: 1.45; color: var(--muted); margin-top: 3px; }
-  /* what Dr. V is saying, word by word, like a narrated story */
-  #caption { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 12px); opacity: 0; transition: opacity .35s, transform .35s; z-index: 5; pointer-events: none;
-    max-width: min(760px, calc(100vw - 40px)); text-align: center; font-family: var(--sans); font-size: 19px; line-height: 1.55; font-weight: 500; color: #fff;
-    background: rgba(18,22,32,.82); padding: 10px 20px 12px; border-radius: 14px; }
-  #caption.show { opacity: 1; transform: translate(-50%, 0); }
-  #caption span { transition: background .15s, color .15s; border-radius: 4px; padding: 0 2px; }
-  #caption span.now { background: #f2c14e; color: #1b1b1f; }
-  #caption span.said { color: rgba(255,255,255,.62); }
-  @media (max-width: 700px) { #caption { font-size: 15px; bottom: 12px; } }
-  #toast { position: fixed; left: 50%; bottom: 128px; transform: translate(-50%, 20px); opacity: 0; transition: all .3s; z-index: 4; pointer-events: none;
+  #banner { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px); opacity: 0; visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s, left .3s; z-index: 4; text-align: center; pointer-events: none;
+    background: var(--paper); border-radius: 14px; padding: 12px 24px 14px; box-shadow: var(--shadow); width: max-content; max-width: min(440px, calc(100vw - 28px)); }
+  #banner.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: opacity .3s, transform .3s, left .3s; }
+  #banner .ch { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  #banner .nm { font-family: var(--serif); font-size: 25px; line-height: 1.18; margin-top: 3px; text-wrap: balance; }
+  @media (min-width: 1000px) { body.carded #banner, body.carded #toast { left: calc(50% - 156px); } }   /* clear of the open card */
+  #toast { position: fixed; left: 50%; bottom: 142px; transform: translate(-50%, 20px); opacity: 0; transition: all .3s; z-index: 4; pointer-events: none;
     background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   #story { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); width: min(540px, calc(100vw - 24px)); z-index: 6; display: none;
@@ -219,7 +210,7 @@
     #filters { display: none; }
     #story { bottom: 14px; padding-left: 70px; } #story .av { left: 16px; } #story .say { font-size: 19px; }
     #toast { bottom: 18px; }
-    #banner { top: 96px; padding: 7px 16px 8px; } #banner .intro { display: none; } #banner .nm { font-size: 22px; }
+    #banner { top: 112px; bottom: auto; padding: 9px 16px 10px; } #banner .nm { font-size: 20px; }
     #title .box { padding: 26px 22px 22px; }
   }
   /* The big picture: all products lined up to answer a question */
@@ -241,7 +232,6 @@
   #big .tip { position: absolute; z-index: 3; background: var(--ink); color: #fff; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; pointer-events: none; opacity: 0; white-space: nowrap; } #big .tip.on { opacity: 1; } #big .tip b { display: block; font-size: 13.5px; }
   #chart .more { width: 100%; border: 0; background: var(--ink); color: #fff; border-radius: 4px; padding: 6px; margin-top: 6px; font-size: 12px; font-weight: 600; cursor: pointer; } #chart.min .more { display: none; }
   @media (max-width: 700px) { #big { padding: 12px 14px 10px; } #big .kick { display: none; } #big .tabs button { font-size: 12.5px; padding: 8px 11px; } #big .s { font-size: 13.5px; line-height: 1.42; margin-bottom: 10px; } #big h2 { font-size: 28px; margin: 10px 0 4px; } #big .n { font-size: 10.5px; margin-top: 6px; } }
-  @media (min-width: 1200px) { #banner { left: auto; right: 104px; max-width: 390px; transform: translate(0, -180px); } #banner.show { transform: none; } }   /* clear of the buttons */
   @media (prefers-reduced-motion: reduce) { #big .u { transition: none; } }
   @media (prefers-reduced-motion: reduce) { #card, #journal { transition: none; } }
 </style>
@@ -261,10 +251,10 @@
   </header>
   <div id="hud">
     <button class="pill" id="journalBtn">Field Journal · <b id="count">0</b>/<span id="total">0</span> visited</button>
-    <button class="pill go" id="storyBtn">▶ Dr. V’s story</button>
+    <button class="pill go" id="storyBtn">▶ Meet Dr. V</button>
     <button class="pill" id="bigBtn">The big picture</button>
     <button class="pill" id="nextBtn">Next stop →</button>
-    <button class="pill" id="voiceBtn" aria-pressed="true" title="Hear Dr. V tell his journey"><span class="ic">◉</span> <span class="lb">Voice on</span></button>
+    <button class="pill" id="voiceBtn" aria-pressed="true" title="Dr. V’s voice"><span class="ic">◉</span> <span class="lb">Voice on</span></button>
     <button class="pill" id="musicBtn" aria-pressed="false" title="Music: House of the Rising Sun (traditional), our own arrangement"><span class="ic">♪</span> <span class="lb">Music off</span></button>
   </div>
   <div id="hint">Walk with the arrow keys or WASD, or click on land. Click any product to read its story.</div>
@@ -275,9 +265,8 @@
     <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
   </div>
 
-  <div id="banner" aria-live="polite"><div class="ch"></div><div class="nm"></div><div class="intro"></div></div>
+  <div id="banner" aria-live="polite"><div class="ch"></div><div class="nm"></div></div>
   <div id="toast" aria-live="polite"></div>
-  <div id="caption" aria-hidden="true"></div>
   <div id="story" role="dialog" aria-live="polite">
     <div class="av"></div>
     <div class="who">Dr. V</div>
@@ -293,7 +282,7 @@
     <div class="box">
       <div class="kick">A research journey · Tool 2 of 20</div>
       <h2>The Happy Product Map</h2>
-      <p>Everyday products people love, mapped by category: from the bathroom shelf to the open road. Walk with Dr. V, the product doctor, while he tells his story, or explore on your own and click any product to read what kept it on shelves for years.</p>
+      <p>Everyday products people love, mapped by category: from the bathroom shelf to the open road. Meet Dr. V, the product doctor, then make the island yours: click any product to read what kept it on shelves for years.</p>
       <div class="meta">
         <button class="btn" id="start" disabled><span id="loading">Unrolling the map…</span></button>
         <button class="btn quiet" id="explore" disabled>Explore on my own</button>
