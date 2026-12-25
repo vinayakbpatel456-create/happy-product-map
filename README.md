@@ -2,6 +2,8 @@
 
 **A research project by Vinayak Patel · tool #2 of 20.**
 
+**[▶ Open the live map](https://vinayakbpatel456-create.github.io/happy-product-map/)**
+
 Everyday products people love, mapped by category. Each land on the island is one kind of product, laid out in the order of an ordinary day, from the bathroom shelf in the morning to the open road. Dr. V, the product doctor, starts in the west, in Bath & Morning Care. There are 100 products in 11 lands, split by winding rivers she can wade across anywhere.
 
 For every product you get:
