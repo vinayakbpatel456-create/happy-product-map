@@ -196,11 +196,11 @@ export const MODELS = {
   dyson: () => flat([rod([0, .3, .1], [0, 1.75, -.55], .06, metal('#8f7bd6')), at(add(cyl(.26, .2, .62, glass('#cfe0f2', .55)), cyl(.12, .1, .55, mt('#7a4fd0'), .02), cyl(.28, .28, .2, metal('#8a8f98'), .6), Array.from({ length: 8 }, (_, i) => at(me(new T.ConeGeometry(.06, .3, 16), mt('#8f7bd6')), Math.cos(i * .785) * .19, .78, Math.sin(i * .785) * .19, Math.PI))), 0, 1.35, -.2, -.42), at(tor(.2, .055, mt('#5a5e67')), 0, 1.95, -.62, 0, Math.PI / 2), at(box(1.0, .2, .36, .08, mt('#4a4e57')), 0, 0, .25), at(add(cyl(.1, .1, .85, mt('#7a4fd0'))), .425, .1, .4, 0, 0, Math.PI / 2)], .55),
   // Road
   herocycle: () => { const m = gloss('#d8202c'); return at(add(at(wheel(.55, .07, '#cfd3d8', 20), -.85, .55, 0), at(wheel(.55, .07, '#cfd3d8', 20), .85, .55, 0), rod([-.6, 1.25, 0], [.35, 1.2, 0], .035, m), rod([-.62, 1.1, 0], [.05, .5, 0], .035, m), rod([.35, 1.3, 0], [.05, .5, 0], .035, m), rod([.05, .5, .04], [.85, .55, .04], .022, m), rod([.33, 1.15, .04], [.85, .55, .04], .022, m), rod([-.56, 1.4, 0], [-.85, .55, .06], .03, metal()), at(sph(.2, matte('#23242a'), 1.3, .35, .7), .42, 1.4, 0), tube([[-.3, 1.5, .32], [-.55, 1.55, .26], [-.6, 1.48, 0], [-.55, 1.55, -.26], [-.3, 1.5, -.32]], .025, metal()), [-1, 1].map((s) => rod([-.42, 1.53, s * .3], [-.2, 1.48, s * .34], .038, rubber())), at(tor(.14, .02, metal()), .05, .5, .08), rod([.05, .5, .1], [-.1, .3, .12], .02, metal()), at(box(.18, .04, .12, .02, rubber()), -.1, .26, .18), at(tor(.62, .02, m, 2.2), .85, .55, 0, 0, 0, .5), at(box(.55, .03, .24, .01, metal()), .85, 1.2, 0)), 0, 0, 0, 0, .45, 0); },
-  chetak: () => scoot('#6ea6c9', { spare: 1, seat: '#3a2a22' }),
-  splendor: () => bike2('#c9202b', '#1b1c21', { side: 1 }),
+  chetak: () => scoot('#46ade2', { spare: 1, seat: '#6b3a20' }),
+  splendor: () => bike2('#e2202d', '#1b1c21', { side: 1 }),
   activa: () => scoot('#eceef0', {}),
-  maruti800: () => car('#e23a34'),
-  bullet: () => bike2('#1f3b2c', '#5b3a22')
+  maruti800: () => car('#f0322b'),
+  bullet: () => bike2('#17663a', '#7d431f')
 };
 
 // ---------- Dr. V: young, white coat over a blue shirt, glasses, stethoscope. phase = null when he stands ----------

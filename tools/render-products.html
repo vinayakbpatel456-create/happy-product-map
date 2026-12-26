@@ -9,21 +9,22 @@ import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MODELS } from './products3d.js';
 window.R = { done: 0, failed: [], finished: false };
-const q = new URLSearchParams(location.search), only = q.get('only') && q.get('only').split(','), S = 1024, OUT = 288;
+const q = new URLSearchParams(location.search), only = q.get('only') && q.get('only').split(','), S = 1024, OUT = 384, Z = OUT / 288;
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(S, S, false); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
 const env = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.03).texture;
 for (const [id, make] of Object.entries(MODELS)) {
   if (only && !only.includes(id)) continue;
   try {
-    const sc = new T.Scene(); sc.environment = env; sc.environmentIntensity = 0.72;   // less white glare, so the true colour shows
+    const sc = new T.Scene(); sc.environment = env; sc.environmentIntensity = 0.6;
    
     const o = make(); sc.add(o); o.updateMatrixWorld(true);
     const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), rad = b.getSize(new T.Vector3()).length() / 2;
-    const key = new T.DirectionalLight('#fff3df', 2.6); key.position.set(c.x - 2.4 * rad, c.y + 3.2 * rad, c.z + 2.8 * rad); key.target.position.copy(c); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.normalBias = 0.02;
+    const key = new T.DirectionalLight('#fff6e8', 2.7); key.position.set(c.x - 2.4 * rad, c.y + 3.2 * rad, c.z + 2.8 * rad); key.target.position.copy(c); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.normalBias = 0.02;
     Object.assign(key.shadow.camera, { left: -rad * 1.1, right: rad * 1.1, top: rad * 1.1, bottom: -rad * 1.1, near: 0.1, far: rad * 9 });
     const rim = new T.DirectionalLight('#cfe4ff', 1.1); rim.position.set(c.x + 3 * rad, c.y + 1.5 * rad, c.z - 2 * rad); rim.target.position.copy(c);
-    sc.add(key, key.target, rim, rim.target);
+    const fill = new T.DirectionalLight('#ffffff', 0.55); fill.position.set(c.x + 1.2 * rad, c.y + 1.2 * rad, c.z + 4 * rad); fill.target.position.copy(c);   // from the front, so no side falls into the dark
+    sc.add(key, key.target, rim, rim.target, fill, fill.target);
     const cam = new T.PerspectiveCamera(20, 1, 0.1, 100), d = rad / Math.sin(T.MathUtils.degToRad(10)) * 1.02;
     cam.position.set(c.x, c.y + d * 0.3, c.z + d * 0.954); cam.lookAt(c);
     r.render(sc, cam);
@@ -31,14 +32,24 @@ for (const [id, make] of Object.entries(MODELS)) {
     const t = document.createElement('canvas'); t.width = t.height = S; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(r.domElement, 0, 0);
     const px = g.getImageData(0, 0, S, S).data; let x0 = S, y0 = S, x1 = 0, y1 = 0;
     for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) if (px[(y * S + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const w = x1 - x0 + 2, h = y1 - y0 + 2, M = OUT - 34, k = Math.min(M / w, M / h, 0.86 * M / Math.sqrt(w * h));
+    const w = x1 - x0 + 2, h = y1 - y0 + 2, M = OUT - 34 * Z, k = Math.min(M / w, M / h, 0.86 * M / Math.sqrt(w * h));
     const out = document.createElement('canvas'); out.width = out.height = OUT; const u = out.getContext('2d'); u.imageSmoothingQuality = 'high';
-    const W = w * k, H = h * k, X = (OUT - W) / 2, Y = OUT - 14 - H;
-    u.save(); u.filter = 'blur(7px)'; u.fillStyle = 'rgba(12,18,28,.5)'; u.beginPath(); u.ellipse(OUT / 2 + 5, OUT - 17, W * 0.44, 9 + H * 0.02, 0, 0, 7); u.fill(); u.restore();   // where it touches the ground
-    u.save(); u.shadowColor = '#1d1a1c'; u.shadowBlur = 2.5; for (let i = 0; i < 3; i++) u.drawImage(t, x0, y0, w, h, X, Y, W, H); u.restore();   // a fine dark edge, so it stands clear of the painting
-    u.filter = 'saturate(1.32) contrast(1.12)'; u.drawImage(t, x0, y0, w, h, X, Y, W, H);
+    const W = w * k, H = h * k, X = (OUT - W) / 2, Y = OUT - 14 * Z - H;
+    u.save(); u.filter = `blur(${6 * Z}px)`; u.fillStyle = 'rgba(12,18,28,.42)'; u.beginPath(); u.ellipse(OUT / 2 + 5 * Z, OUT - 16 * Z, W * 0.44, (9 + H * 0.02), 0, 0, 7); u.fill(); u.restore();   // where it touches the ground
+    // true, lively colour: pale parts stay clean, coloured parts get richer, blacks stay black
+    const v = document.createElement('canvas'); v.width = v.height = OUT; const vg = v.getContext('2d', { willReadFrequently: true }); vg.imageSmoothingQuality = 'high'; vg.drawImage(t, x0, y0, w, h, X, Y, W, H);
+    const im = vg.getImageData(0, 0, OUT, OUT), p = im.data;
+    for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue;
+      let a = p[i] / 255, e = p[i + 1] / 255, n = p[i + 2] / 255; const mx = Math.max(a, e, n), mn = Math.min(a, e, n), l = 0.3 * a + 0.59 * e + 0.11 * n, s = mx > 0 ? (mx - mn) / mx : 0;
+      const nl = Math.min(1, Math.pow(l, 1 - 0.1 * s)), up = l > 0 ? nl / l : 1, sat = 1 + 0.85 * Math.min(1, s * 2.2);
+      const m = nl + (nl - 0.45) * 0.1; a = m + (a * up - nl) * sat; e = m + (e * up - nl) * sat; n = m + (n * up - nl) * sat;
+      p[i] = a * 255; p[i + 1] = e * 255; p[i + 2] = n * 255; }
+    vg.putImageData(im, 0, 0);
+    // a thin light edge that follows the shape, so dark things stand clear of the forest too
+    u.save(); u.shadowColor = 'rgba(255,253,244,.95)'; u.shadowBlur = 3.2 * Z; for (let i = 0; i < 4; i++) u.drawImage(v, 0, 0); u.restore();
+    u.drawImage(v, 0, 0);
     if (!q.get('sheet')) { const blob = await new Promise((z) => out.toBlob(z, 'image/webp', 0.9)); const s = await fetch(`../img/products/${id}.webp`, { method: 'PUT', body: blob }); if (!s.ok) throw new Error('save ' + s.status); }
-    out.style.width = '118px'; const f = document.createElement('div'); f.append(out, document.createElement('br'), id); document.body.append(f); R.done++;
+    out.style.width = '118px'; const f = document.createElement('div'), was = new Image(); was.src = `../img/products/${id}.webp`; was.width = 118; if (q.get('sheet')) f.append(was); f.append(out, document.createElement('br'), id); document.body.append(f); R.done++;
     o.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) { m.material.map && m.material.map.dispose(); m.material.dispose(); } });
   } catch (e) { R.failed.push(id + ': ' + e.message); }
 }

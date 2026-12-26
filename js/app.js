@@ -632,7 +632,7 @@
       if (x1 > x0) { BB = [x0 - 24, y0 - 30, x1 + 24, y1 + 16]; measure(); d3.select(vp).call(zoom.transform, overview()); } }   // frame the island itself, not the whole sea
     // a clean atlas: land, water and products only
     drawDrV(document.getElementById('avc').getContext('2d'), null);
-    readGround(); placeThings(); initFx(); placeDrV(); buildChart(); updateChart();
+    readGround(); placeThings(); initFx(); BB && window.HPM_SKY && window.HPM_SKY(world, BB); placeDrV(); buildChart(); updateChart();
     console.info(`map ready in ${Math.round(performance.now() - t0)} ms`);
     loading.textContent = 'Meet Dr. V →';
     startBtn.disabled = false; startBtn.onclick = () => begin(true);
