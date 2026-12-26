@@ -22,7 +22,7 @@ For every product you get:
 - **Music** starts on the first click (browsers block sound before that); the ♪ button turns it off and the choice is remembered. It is our own arrangement of the traditional folk song "House of the Rising Sun" (public-domain tune), played live in the browser: picked guitar, organ melody and drums that join in. It plays at a middle speed Vinayak asked for (`EIGHTH` in `js/music.js`). While Dr. V speaks it drops almost to silence.
 - **Dr. V's voice:** her 14 lines in `voice-script.csv` (the same words as `js/story.js`) are recorded slowly, with pauses, in a warm voice with Kokoro (a free, open-source voice model, Apache 2.0, voice `af_heart`, softened so nothing sounds sharp) in `audio/voice/`. To re-record, start the server and open `/tools/voice-gen.html` (add `?only=land-food` for one line, `?voice=am_liam&up=1.05` for another voice), then run `powershell -ExecutionPolicy Bypass -File tools/make-voice-manifest.ps1`.
 - **Dr. V says very little.** The visitor is the explorer, so she says a hello of three lines (skippable, “Meet Dr. V” plays it again) and then one line about a land the first time you open a product in it. Walking around is silent, and opening another product stops the line before it. Products are never read aloud. The music drops almost to silence while she talks.
-- **The big picture** (button at the top, or under the small chart) lines all 100 products up to answer three questions: why they won, when they began, and need or want. Every mark is a product; click one to walk to it on the map.
+- **The big picture** (button at the top, or under the small chart) lines all 102 products up to answer three questions: why they won, when they began, and need or want. Every mark is a product; click one to walk to it on the map.
 - **The chart in the corner** places every product by need versus want and by every day versus now and then. A square marks the product you are at or nearest to. Click a dot to walk there, or hide the chart with the – button. Zoom with the + and − tiles in the bottom-right corner.
 - **The Field Journal** tracks your progress by land and explains the research method.
 
@@ -51,14 +51,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\serve.ps1
   - `js/app.js`: the journey (camera, pathfinding, walking, the chart, journal, story)
   - `js/products.js`: the research data
   - `js/sources.js`: where each card’s facts were checked
-  - `js/big.js`: the big picture, all 100 products in three charts
+  - `js/big.js`: the big picture, all 102 products in three charts
   - `js/uses.js`: what each product is for and the side-by-side comparisons
   - `js/lines.js`: the line people remember from each product's own ads, with its source. 87 products have one; the other 13 had no line we could confirm, so their cards show a plain sentence
   - `js/story.js`: everything Dr. V says
   - `js/voice.js` and `js/music.js`: Dr. V's voice and the music
 - The pictures are made by small pages in `tools/`, opened from the local server:
   - `bake-map.html` turns the painted island (`img/island.png`) into `img/map.webp`: the painting itself with its mountains, trees and blue sea, softened a little so the products stand out. It also writes `img/lands.png`, which says which land every spot belongs to. Blue in the painting is water; each large dry area is matched to the category whose `at` point (in `js/products.js`) is nearest.
-  - `render-products.html` photographs the 100 product models in `tools/products3d.js` (three.js) into `img/products/`.
+  - `render-products.html` photographs the 102 product models in `tools/products3d.js` (three.js) into `img/products/`.
   - `render-drv.html` draws Dr. V in ink and flat colour: standing, 12 steps of a walk, and pointing.
 - Products share each land evenly: each looks for the spot furthest from its neighbours, the label and the shore, until nothing improves.
 - Dr. V finds her route by searching a grid of walkable ground. Only the open sea blocks her; rivers do not. The route is then straightened so she walks naturally.

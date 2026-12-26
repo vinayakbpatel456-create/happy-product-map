@@ -1,4 +1,4 @@
-// The big picture: all 100 products step off the map and line themselves up to answer three questions.
+// The big picture: all the products step off the map and line themselves up to answer three questions.
 // Every mark is one product (its own picture), so nothing needs a colour key. Click one to walk to it on the map.
 (function () {
   const { products, regions, winTypes } = window.HPM, el = document.getElementById('big'), now = new Date().getFullYear();
@@ -15,9 +15,9 @@
   const daily = products.filter((p) => p.freq / FM < .5), dailyNeeds = daily.filter((p) => p.need < .5).length, rare = products.length - daily.length;
 
   const VIEWS = {
-    why: { tab: 'Why they won', h: `${why[0][0]} wins most often`, s: `${why[0][2].length} of these 100 products won mainly on ${why[0][0].toLowerCase()}, and ${why[1][2].length} on ${why[1][0].toLowerCase()}. Only ${why.find((g) => g[0] === 'Innovation')[2].length} won by being truly new. Being first helps; being believed lasts.`, n: 'Each product gets one main reason, judged from its story.', g: why },
+    why: { tab: 'Why they won', h: `${why[0][0]} wins most often`, s: `${why[0][2].length} of these ${products.length} products won mainly on ${why[0][0].toLowerCase()}, and ${why[1][2].length} on ${why[1][0].toLowerCase()}. Only ${why.find((g) => g[0] === 'Innovation')[2].length} won by being truly new. Being first helps; being believed lasts.`, n: 'Each product gets one main reason, judged from its story.', g: why },
     when: { tab: 'When they began', h: `Half of them are older than ${ages[ages.length >> 1] - 1}`, s: `${over50} have lasted fifty years or more, and the oldest began in ${Math.min(...dated.map((p) => p.since))}. New products join the shelf all the time. Staying there is the hard part.`, n: `Launch year of the product, or of its brand where the product has no clear date. ${products.length - dated.length} products with no single year are left out.`, g: when },
-    need: { tab: 'Need or want', h: 'The shelf keeps what we use every day', s: `${daily.length} of the 100 sit in the everyday half, and ${dailyNeeds} of those are needs rather than wants. Only ${rare} are for now and then.`, n: 'Placed by judgement, not measured.' }
+    need: { tab: 'Need or want', h: 'The shelf keeps what we use every day', s: `${daily.length} of the ${products.length} sit in the everyday half, and ${dailyNeeds} of those are needs rather than wants. Only ${rare} are for now and then.`, n: 'Placed by judgement, not measured.' }
   };
 
   let mode = 'why', built = false, onPick = null, opener = null;
@@ -76,7 +76,7 @@
     const v = VIEWS[mode], st = el.querySelector('.stage');
     el.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === mode));
     el.querySelector('h2').textContent = v.h; el.querySelector('.s').textContent = v.s;
-    el.querySelector('.n').textContent = v.n + ' These are 100 products we chose, all of them survivors, so read it as a portrait and not a survey.';
+    el.querySelector('.n').textContent = v.n + ' These are ' + products.length + ' products we chose, all of them survivors, so read it as a portrait and not a survey.';
     el.querySelector('.tip').classList.remove('on');
     el.querySelectorAll('.u').forEach((b) => { b.style.opacity = 0; b.style.pointerEvents = 'none'; b.tabIndex = -1; });
     const W = st.clientWidth, H = st.clientHeight;

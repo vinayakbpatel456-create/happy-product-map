@@ -445,7 +445,7 @@
         ${products.map((p) => { const [x, y] = pos(p); return `<circle data-id="${p.id}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.6" fill="${regions[regionIndex[p.region]].color}"/>`; }).join('')}
         <rect id="chartSel" width="16" height="16" rx="2" fill="none" stroke="#e5398b" stroke-width="2" style="display:none"/>
       </svg>
-      <div class="cn" id="chartName"></div><button class="more">See all 100 products</button>`;
+      <div class="cn" id="chartName"></div><button class="more">See all ${products.length} products</button>`;
     chart.querySelector('.more').onclick = openBig;
     chart.querySelectorAll('circle').forEach((c) => c.addEventListener('click', () => { const pin = pins.find((q) => q.p.id === c.dataset.id); if (pin) goTo(pin); }));
     chart._pos = pos;
@@ -534,6 +534,7 @@
       ${adLine(p)}
       ${window.HPM.uses[p.id] ? `<p class="use"><b>What it’s for</b>${esc(window.HPM.uses[p.id])}</p>` : ""}
       ${two(p)}
+      ${p.id === 'diamondring' ? `<p class="try"><a href="https://vinayakbpatel456-create.github.io/d-tool/" target="_blank" rel="noopener">Try it in D-Tool ↗</a>See what cut, carat, colour and clarity really change, on a 3D diamond.</p>` : ''}
       <p class="wintag">Why it won: <b>${esc(p.win)}</b> · ${esc(winTypes[p.win])}</p>
       <h4>The marketing move</h4>
       <p class="move">${esc(p.move)}</p>

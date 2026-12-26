@@ -72,6 +72,8 @@ window.HPM.lines = {
   nuptse: ['Never stop exploring', '', 'The North Face', 'Trademark record', 'https://trademark.justia.com/784/27/never-stop-78427785.html'],
   rayban: ['Never hide', '', '2007', 'MediaPost', 'https://www.mediapost.com/publications/article/56733/ray-ban-launching-edgy-never-hide-campaign.html'],
   lacoste: ['Life is a beautiful sport', '', '2014', 'The Drum', 'https://www.thedrum.com/news/2014/02/10/ad-day-lacoste-big-leap'],
+  diamondring: ['A diamond is forever', '', 'De Beers, from 1947', 'Wikipedia: Mary Frances Gerety', 'https://en.wikipedia.org/wiki/Mary_Frances_Gerety'],
+  tanishq: ['Celebrate your sparkle', '', '2024', 'afaqs!', 'https://www.afaqs.com/casestudy/lifestyle/tanishq'],
   titan: ['Be more', '', '2008', 'afaqs!', 'https://www.afaqs.com/news/advertising/21577_titan-being-more-than-just-a-watch-brand'],
   applewatch: ['Apple’s most personal device ever', '', 'the launch headline, 2014', 'Apple', 'https://www.apple.com/newsroom/2014/09/09Apple-Unveils-Apple-Watch-Apples-Most-Personal-Device-Ever/'],
   // screens and play
