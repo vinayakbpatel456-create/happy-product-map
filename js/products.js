@@ -1,4 +1,4 @@
-// The Happy Product Map: everyday products, grouped by category, and the marketing that kept them on shelves.
+// Product Verse: everyday products, grouped by category, and the marketing that kept them on shelves.
 // A research project by Vinayak Patel. Launch years and sales figures were checked against the pages in js/sources.js in December 2026.
 // Where a company does not publish a number, the card says so; nothing is invented.
 // need: 0 = a basic need … 1 = a want.  freq: 0 = used every day … 1 = used now and then.

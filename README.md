@@ -1,4 +1,4 @@
-# The Happy Product Map
+# Product Verse
 
 **A research project by Vinayak Patel · tool #2 of 20.**
 

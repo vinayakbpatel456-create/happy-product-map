@@ -1,4 +1,4 @@
-// The Happy Product Map: everyday products and why each one won, walked by Dr. V, the product doctor.
+// Product Verse: everyday products and why each one won, walked by Dr. V, the product doctor.
 // Draws the map picture, places the products, and runs the walking,
 // field notes, journal, chart and story.
 (function () {
