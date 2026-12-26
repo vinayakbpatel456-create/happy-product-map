@@ -23,7 +23,7 @@
   let mode = 'why', built = false, onPick = null, opener = null;
   function build() {
     el.innerHTML = `<div class="bar"><span class="kick">The big picture</span><div class="tabs" role="group" aria-label="Choose a question">${Object.entries(VIEWS).map(([k, v]) => `<button data-k="${k}">${v.tab}</button>`).join('')}</div><button class="x" aria-label="Back to the map">×</button></div>
-      <h2></h2><p class="s"></p><div class="stage"><div class="lab"></div>${products.map((p) => `<button class="u" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(p.win)}${p.since ? ', ' + p.since : ''}"><img src="img/products/${p.id}.webp" alt="" draggable="false"></button>`).join('')}<div class="tip"></div></div><p class="n"></p>`;
+      <h2></h2><p class="s"></p><div class="stage"><div class="lab"></div>${products.map((p) => `<button class="u" data-id="${p.id}" aria-label="${esc(p.name)}, ${esc(p.win)}${p.since ? ', ' + p.since : ''}"><img src="img/products/${p.id}.webp?v=${window.HPM_V}" alt="" draggable="false"></button>`).join('')}<div class="tip"></div></div><p class="n"></p>`;
     el.querySelector('.x').onclick = close;
     el.querySelectorAll('.tabs button').forEach((b) => (b.onclick = () => { mode = b.dataset.k; draw(); }));
     const tip = el.querySelector('.tip'), stage = el.querySelector('.stage');

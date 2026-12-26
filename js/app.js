@@ -3,7 +3,7 @@
 // field notes, journal, chart and story.
 (function () {
   const { regions, products, winTypes } = window.HPM;
-  const picture = (p, cls = '') => `<img class="${cls}" src="img/products/${p.id}.webp" width="288" height="288" alt="" draggable="false" decoding="async">`;
+  const picture = (p, cls = '') => `<img class="${cls}" src="img/products/${p.id}.webp?v=${window.HPM_V}" width="288" height="288" alt="" draggable="false" decoding="async">`;
   // img/map.webp is the finished picture; img/lands.png says which land each 4 px cell belongs to. Both come from tools/bake-map.html.
   const W = 2688, H = 1792, MS = 4, maskW = Math.ceil(W / MS);
   const DRV = new Image();   // Dr. V's frames
