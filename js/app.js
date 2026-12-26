@@ -510,7 +510,7 @@
 
   // ---------- card ----------
   // one need, two answers: both products side by side, the one on this card marked
-  const two = (p) => { const w = window.HPM.world[p.id]; if (!w) return ""; return `<div class="two"><h4>${esc(w.q)}</h4><div>${w.a.map(([id, t, s]) => `<figure class="${id === p.id ? "me" : ""}">${picture(products.find((x) => x.id === id))}<figcaption><b>${esc(t)}</b>${esc(s)}</figcaption></figure>`).join("")}</div></div>`; };
+  const two = (p) => { const w = window.HPM.world[p.id]; if (!w) return ""; return `<div class="two"><h4>${esc(w.q)}</h4><div>${w.a.map(([id, t, s]) => { const me = id === p.id, name = products.find((x) => x.id === id).name, inner = `${picture(products.find((x) => x.id === id))}<figcaption><b>${esc(t)}</b>${esc(s)}${me ? "" : "<i>See its story ›</i>"}</figcaption>`; return me ? `<figure class="me">${inner}</figure>` : `<figure class="go" role="button" tabindex="0" data-go="${id}" aria-label="Open ${esc(name)}">${inner}</figure>`; }).join("")}</div></div>`; };
   // the line people remember from the ads (js/lines.js), or a plain sentence where no line could be confirmed
   const adLine = (p) => {
     const l = window.HPM.lines[p.id]; if (!l) return `<p class="one">${esc(p.one)}</p>`;
@@ -544,6 +544,10 @@
       <ul class="src">${p.sources.map((s) => `<li>Source: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join('')}</ul>
       <p class="check">Launch year and sales checked against these pages in December 2026. The story and the lesson are our own reading.</p>`;
     card.querySelector('.x').onclick = closeCard;
+    card.querySelectorAll('[data-go]').forEach((f) => {   // the other product of the pair: open its card and walk there
+      const go = () => { const q = pins.find((o) => o.p.id === f.dataset.go); if (!q) return; if (playing) goTo(q); else openCard(q); };
+      f.onclick = go; f.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+    });
     card.classList.add('open'); card.setAttribute('aria-hidden', 'false');
     if (playing) bringIntoView(pin.x, pin.y); document.body.classList.add('carded');
     card.scrollTop = 0;
